@@ -18,6 +18,7 @@ module.exports = (s) => {
     s.traza('Message Translator', 'OrdenRegistrada (canónico) → archivo plano del LIS', lineas.join(' ⏎ '));
     // Si la carpeta compartida no está disponible, el error hace que el broker reintente (entrega garantizada)
     fs.writeFileSync(path.join(CARPETAS.lisEntrada, `ORD_${o.ordenId}.txt`), lineas.join('\r\n'));
+    s.almacen.guardar('correlaciones', { id: o.ordenId, correlationId: contexto.getStore()?.correlationId }); // trazabilidad de extremo a extremo
     s.traza('File Channel Adapter', `orden ${o.ordenId.slice(0, 8)} escrita en la carpeta del LIS`);
   });
 
@@ -42,7 +43,8 @@ module.exports = (s) => {
   async function procesarArchivo(nombre, desde = CARPETAS.lisSalida) {
     const ruta = path.join(desde, nombre);
     const texto = fs.readFileSync(ruta, 'utf8');
-    const cid = 'lis-' + nombre.replace(/\W/g, '').slice(4, 16);
+    const ordenId = nombre.replace(/^RES_/, '').replace(/\.txt$/, '');
+    const cid = s.almacen.obtener('correlaciones', ordenId)?.correlationId || 'lis-' + ordenId.slice(0, 8);
     return contexto.run({ correlationId: cid }, async () => {
       s.traza('File Channel Adapter', `archivo recibido del LIS: ${nombre}`);
       try {

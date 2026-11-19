@@ -3,6 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hora = (t) => (t ? new Date(t).toLocaleTimeString('es-PE', { hour12: false }) : '');
+const jwt = (t) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
 const S = { token: null, claims: null, vista: 'arquitectura', timer: null, cache: {} };
 
 function toast(msg, tipo = '') { const d = document.createElement('div'); d.className = tipo; d.textContent = msg; $('#toast').append(d); setTimeout(() => d.remove(), 5200); }
@@ -61,7 +62,7 @@ const VISTAS = [
   ['notificaciones', 'Notificaciones enviadas', () => tiene('admin', 'medico', 'admision')],
 ];
 function iniciarApp() {
-  S.claims = JSON.parse(atob(S.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+  S.claims = jwt(S.token);
   $('#login').classList.add('oculto'); $('#app').classList.remove('oculto');
   $('#u-nombre').textContent = S.claims.nombre; $('#u-rol').textContent = `${S.claims.roles.join(', ')} · ${S.claims.sede}`;
   let html = '', grupo = '';
@@ -281,9 +282,9 @@ RENDER.esb = async () => {
   const admin = alcance('plataforma:admin');
   const [tr, ci, er, as, lis] = await Promise.all([admin ? api('GET', '/plataforma/esb/esb/trazas?ultimos=80') : null, admin ? api('GET', '/plataforma/esb/esb/circuitos') : null,
     admin ? api('GET', '/plataforma/esb/esb/errores') : null, admin ? api('GET', '/plataforma/aseguradoras/admin/estado') : null, api('GET', '/plataforma/lis/estado')]);
-  $('#vista').innerHTML = `<div class="grid g3">
+  $('#vista').innerHTML = `<div class="grid g3" style="grid-template-columns:1fr 1.6fr 1fr">
     <div class="tarjeta"><h2>LIS (archivos planos)</h2><p>Formato actual: ${chipEstado(lis.body?.formato === 'V1' ? 'V1 (esperado)' : 'V2 (columnas cambiadas)')}</p><p class="muted">En proceso: ${lis.body?.enProceso?.length ?? '—'} · ${lis.body?.segundosPorMuestra} s por muestra</p>
-      <div class="fila">${admin ? `<button class="sec" data-accion="formatoLis" data-f="V1">Formato V1</button><button class="peligro" data-accion="formatoLis" data-f="V2">Incidente: V2</button>` : ''}<button class="sec" data-accion="procesarLis">Validar ya</button></div></div>
+      <div class="fila" style="flex-wrap:wrap">${admin ? `<button class="sec" data-accion="formatoLis" data-f="V1">Formato V1</button><button class="peligro" data-accion="formatoLis" data-f="V2">Incidente: V2</button>` : ''}<button class="sec" data-accion="procesarLis">Validar ya</button></div></div>
     ${admin ? `<div class="tarjeta"><h2>Aseguradoras y circuit breakers</h2><table>${Object.entries(as.body || {}).map(([k, v]) => { const c = (ci.body || []).find((x) => x.nombre === k);
       return `<tr><td><b>${k}</b></td><td>${chipEstado(v)}</td><td>${c ? chipEstado(c.estado) : '<span class="chip">CERRADO</span>'}</td><td class="fila">${['OK', 'CAIDA', 'LENTA'].map((e) => `<button class="mini ${e === 'OK' ? 'sec' : 'peligro'}" data-accion="estadoIafas" data-iafas="${k}" data-estado="${e}">${e}</button>`).join('')}</td></tr>`; }).join('')}</table>
       <p class="muted">Tras 3 fallos el circuito se abre: SVC-Cobertura responde PENDIENTE sin esperar y la admisión sigue.</p></div>
@@ -341,4 +342,4 @@ RENDER.notificaciones.refresco = 4000;
 
 // ---------------- Arranque ----------------
 S.token = sessionStorage.getItem('tk');
-if (S.token) { try { const c = JSON.parse(atob(S.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); if (c.exp * 1000 > Date.now()) iniciarApp(); else salir(); } catch { salir(); } } else cargarLogin();
+if (S.token) { try { const c = jwt(S.token); if (c.exp * 1000 > Date.now()) iniciarApp(); else salir(); } catch { salir(); } } else cargarLogin();

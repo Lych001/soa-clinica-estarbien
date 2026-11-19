@@ -1,6 +1,7 @@
 // ADP-PACS: OrdenRegistrada (imágenes) → HL7 v2 ORM^O01 hacia el PACS; el informe vuelve como HL7 v2 ORU^R01
 // y se publica como InformeImagenPublicado (DiagnosticReport canónico).
 const { url } = require('../../../lib/config');
+const { contexto } = require('../../../lib/cliente');
 
 module.exports = (s) => {
   let control = 1000;
@@ -19,6 +20,7 @@ module.exports = (s) => {
     const ack = await r.text();
     if (!ack.includes('MSA|AA')) throw new Error(`PACS no aceptó la orden: ${ack}`); // el broker reintenta
     s.traza('Channel Adapter', 'PACS respondió ACK AA (orden aceptada)');
+    s.almacen.guardar('correlaciones', { id: o.ordenId, correlationId: contexto.getStore()?.correlationId });
   });
 
   s.ruta('POST', '/esb/pacs/hl7', { alcances: ['esb:invoke'], resumen: 'Entrada HL7 v2 ORU^R01 desde el PACS' }, (ctx) => {
@@ -29,8 +31,11 @@ module.exports = (s) => {
     const obr = seg('OBR'), obx = seg('OBX'), zds = seg('ZDS');
     const [codigo, estudio] = (obr[4] || '').split('^');
     const informe = { ordenId: obr[2], resourceType: 'DiagnosticReport', codigo, estudio, conclusion: obx[5], visor: zds[1], emitido: new Date().toISOString() };
-    s.traza('Message Translator', 'HL7 v2 ORU^R01 → DiagnosticReport canónico', `${estudio}: ${String(obx[5]).slice(0, 80)}`);
-    s.publicar('InformeImagenPublicado', informe, informe.ordenId);
+    const cid = s.almacen.obtener('correlaciones', informe.ordenId)?.correlationId || ctx.correlationId;
+    contexto.run({ ...contexto.getStore(), correlationId: cid }, () => {
+      s.traza('Message Translator', 'HL7 v2 ORU^R01 → DiagnosticReport canónico', `${estudio}: ${String(obx[5]).slice(0, 80)}`);
+      s.publicar('InformeImagenPublicado', informe, informe.ordenId);
+    });
     return { status: 200, body: `MSH|^~\\&|ESB||PACS||||ACK|${msh[9]}A|P|2.5\rMSA|AA|${msh[9]}`, headers: { 'content-type': 'text/plain' } };
   });
 };
