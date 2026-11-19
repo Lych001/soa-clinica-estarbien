@@ -1,0 +1,12 @@
+{
+  "nombre": "Requiere autorización previa específica",
+  "politica": "FIRST",
+  "descripcion": "Tabla de decisión que el área de convenios puede actualizar sin modificar el proceso (equivalente a una DMN)",
+  "entradas": ["iafas", "prestacion"],
+  "reglas": [
+    { "id": "R1", "si": { "iafas": "IAFAS-03", "prestacion": "IMAGENES" }, "entonces": { "requiereAutorizacionEspecifica": true, "motivo": "La Positiva exige carta de garantía para imágenes" } },
+    { "id": "R2", "si": { "iafas": "-", "prestacion": "IMAGENES" }, "entonces": { "requiereAutorizacionEspecifica": false, "motivo": "Cubierto con la verificación de cobertura" } },
+    { "id": "R3", "si": { "iafas": "IAFAS-02", "prestacion": "FARMACIA" }, "entonces": { "requiereAutorizacionEspecifica": true, "motivo": "Rímac exige validar el petitorio" } }
+  ],
+  "porDefecto": { "requiereAutorizacionEspecifica": false, "motivo": "Basta la verificación de cobertura" }
+}

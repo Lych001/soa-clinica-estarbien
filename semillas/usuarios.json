@@ -1,0 +1,79 @@
+[
+  {
+    "usuario": "paciente01",
+    "nombre": "María Quispe Rojas",
+    "rol": "paciente",
+    "sede": "MORRO_SOLAR",
+    "mfa": false,
+    "documento": "45871236",
+    "sal": "c489cb713b23452b",
+    "hash": "0f8a0e487519ad847bbb8e99d0e26a7236121dc3b5dc049d4f65bb563fc8530c"
+  },
+  {
+    "usuario": "admision01",
+    "nombre": "Rosa Huamán (Admisión)",
+    "rol": "admision",
+    "sede": "MORRO_SOLAR",
+    "mfa": false,
+    "sal": "45c62650c9278d64",
+    "hash": "9d11231f565dbad1e0aaea83b077512fc35d5ee40338317a963b1641d01c6539"
+  },
+  {
+    "usuario": "medico01",
+    "nombre": "Dr. Carlos Paredes (Medicina interna)",
+    "rol": "medico",
+    "sede": "MORRO_SOLAR",
+    "mfa": true,
+    "sal": "56d857809b8f61fb",
+    "hash": "22ae44da2800259de150254dfa7e49fe5e87f30ca0ba115bdd81e0a9c0b7e69f",
+    "totp": "V47CP2NZJL3OLRHSP7JI"
+  },
+  {
+    "usuario": "medico02",
+    "nombre": "Dra. Lucía Vega (Dermatología)",
+    "rol": "medico",
+    "sede": "LOS_OLIVOS",
+    "mfa": true,
+    "sal": "28dea5501f1b8857",
+    "hash": "fba399992d5fe7628e61f2cc17e4bb3baded1dd68741d9ee48b702397e95cd91",
+    "totp": "2WECEVCEP67EV56ZZXYW"
+  },
+  {
+    "usuario": "tecnologo01",
+    "nombre": "Jorge Salas (Laboratorio)",
+    "rol": "tecnologo",
+    "sede": "MORRO_SOLAR",
+    "mfa": false,
+    "sal": "4d469509c8e58603",
+    "hash": "6ac3038b17ca5fdac878a46e6de627fecc409399df6d39c3bfe1ea55e456f3f5"
+  },
+  {
+    "usuario": "farmacia01",
+    "nombre": "Ana Torres (Farmacia)",
+    "rol": "farmacia",
+    "sede": "MORRO_SOLAR",
+    "mfa": false,
+    "sal": "2ee44aebf5f9b013",
+    "hash": "64519209ca7d8a9667b4ba5a57a9472aa1636e34ef37a3724fe2e5113b422b15"
+  },
+  {
+    "usuario": "convenios01",
+    "nombre": "Pedro Ríos (Convenios)",
+    "rol": "convenios",
+    "sede": "MORRO_SOLAR",
+    "mfa": true,
+    "sal": "119cdbdfef4fb44c",
+    "hash": "c95f26435246663614cdf571e75fbcff6e26bb9f7acea22ca93da32f7285eadd",
+    "totp": "IHKFRQBKI46VWCN4GWY7"
+  },
+  {
+    "usuario": "admin01",
+    "nombre": "Administrador de TI",
+    "rol": "admin",
+    "sede": "MORRO_SOLAR",
+    "mfa": true,
+    "sal": "1364697ffb87b7f0",
+    "hash": "1fa102ed7ff06bfad88e407e67a0947336e538079633d238a9abfebc239c95e6",
+    "totp": "K2DMH5NUH55ORQGSLAM5"
+  }
+]

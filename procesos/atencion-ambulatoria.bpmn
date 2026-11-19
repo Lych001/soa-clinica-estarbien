@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PRC-AtencionAmbulatoria: modelo BPMN 2.0 que el motor ejecuta tal cual (Figura 10 del informe).
+     Tareas de servicio: invocan servicios de tarea. Tareas de usuario: aparecen en la bandeja del rol.
+     Compuerta exclusiva de cobertura, compuerta paralela laboratorio/farmacia y evento intermedio ResultadoValidado. -->
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             id="Def_AtencionAmbulatoria" targetNamespace="http://estarbien.pe/procesos">
+  <message id="Msg_ResultadoValidado" name="ResultadoValidado"/>
+  <process id="PRC_AtencionAmbulatoria" name="Atención ambulatoria" isExecutable="true">
+    <laneSet id="Carriles">
+      <lane id="L_Paciente" name="Paciente"><flowNodeRef>inicio</flowNodeRef></lane>
+      <lane id="L_Admision" name="Admisión"><flowNodeRef>ut_particular</flowNodeRef><flowNodeRef>ut_checkin</flowNodeRef></lane>
+      <lane id="L_Medico" name="Médico"><flowNodeRef>ut_consulta</flowNodeRef></lane>
+      <lane id="L_Farmacia" name="Farmacia"><flowNodeRef>ut_dispensar</flowNodeRef></lane>
+      <lane id="L_Plataforma" name="Plataforma SOA"><flowNodeRef>st_prevalidar</flowNodeRef><flowNodeRef>st_reservar</flowNodeRef><flowNodeRef>st_admitir</flowNodeRef><flowNodeRef>st_ordenes</flowNodeRef><flowNodeRef>st_receta</flowNodeRef><flowNodeRef>st_dispensar</flowNodeRef><flowNodeRef>ice_resultado</flowNodeRef><flowNodeRef>st_liquidar</flowNodeRef><flowNodeRef>st_cerrar</flowNodeRef></lane>
+    </laneSet>
+
+    <startEvent id="inicio" name="Requiere atención"/>
+    <serviceTask id="st_prevalidar" name="Identificar paciente y validar cobertura" implementation="${environment.services.prevalidar}"/>
+    <exclusiveGateway id="gw_cobertura" name="¿Cobertura vigente?" default="f_no_vigente"/>
+    <userTask id="ut_particular" name="Ofrecer atención particular"/>
+    <exclusiveGateway id="gw_acepta" name="¿Acepta particular?" default="f_rechaza"/>
+    <endEvent id="fin_cancelada" name="Reserva cancelada"/>
+    <serviceTask id="st_reservar" name="Confirmar cita y notificar" implementation="${environment.services.reservar}"/>
+    <userTask id="ut_checkin" name="Registrar llegada (check-in)"/>
+    <serviceTask id="st_admitir" name="Admitir con autorización emitida" implementation="${environment.services.admitir}"/>
+    <userTask id="ut_consulta" name="Atender consulta: diagnóstico, órdenes y receta"/>
+    <parallelGateway id="gw_split" name="Laboratorio y farmacia en paralelo"/>
+
+    <exclusiveGateway id="gw_hay_ordenes" name="¿Hay órdenes?" default="f_sin_ordenes"/>
+    <serviceTask id="st_ordenes" name="Registrar orden y enviarla al LIS / PACS" implementation="${environment.services.ordenes}"/>
+    <exclusiveGateway id="gw_esperar" name="¿Esperar laboratorio?" default="f_no_espera"/>
+    <intermediateCatchEvent id="ice_resultado" name="ResultadoValidado"><messageEventDefinition messageRef="Msg_ResultadoValidado"/></intermediateCatchEvent>
+    <exclusiveGateway id="gw_merge_a"/>
+
+    <exclusiveGateway id="gw_hay_receta" name="¿Hay receta?" default="f_sin_receta"/>
+    <serviceTask id="st_receta" name="Emitir receta electrónica" implementation="${environment.services.receta}"/>
+    <userTask id="ut_dispensar" name="Dispensar receta"/>
+    <serviceTask id="st_dispensar" name="Dispensar con stock en línea" implementation="${environment.services.dispensar}"/>
+    <exclusiveGateway id="gw_merge_b"/>
+
+    <parallelGateway id="gw_join"/>
+    <serviceTask id="st_liquidar" name="Liquidar al convenio" implementation="${environment.services.liquidar}"/>
+    <serviceTask id="st_cerrar" name="Cerrar atención" implementation="${environment.services.cerrar}"/>
+    <endEvent id="fin_ok" name="Atención cerrada"/>
+
+    <sequenceFlow id="f1" sourceRef="inicio" targetRef="st_prevalidar"/>
+    <sequenceFlow id="f2" sourceRef="st_prevalidar" targetRef="gw_cobertura"/>
+    <sequenceFlow id="f_vigente" sourceRef="gw_cobertura" targetRef="st_reservar"><conditionExpression xsi:type="tFormalExpression">${environment.output.vigente}</conditionExpression></sequenceFlow>
+    <sequenceFlow id="f_no_vigente" sourceRef="gw_cobertura" targetRef="ut_particular"/>
+    <sequenceFlow id="f3" sourceRef="ut_particular" targetRef="gw_acepta"/>
+    <sequenceFlow id="f_acepta" sourceRef="gw_acepta" targetRef="st_reservar"><conditionExpression xsi:type="tFormalExpression">${environment.output.aceptaParticular}</conditionExpression></sequenceFlow>
+    <sequenceFlow id="f_rechaza" sourceRef="gw_acepta" targetRef="fin_cancelada"/>
+    <sequenceFlow id="f4" sourceRef="st_reservar" targetRef="ut_checkin"/>
+    <sequenceFlow id="f5" sourceRef="ut_checkin" targetRef="st_admitir"/>
+    <sequenceFlow id="f6" sourceRef="st_admitir" targetRef="ut_consulta"/>
+    <sequenceFlow id="f7" sourceRef="ut_consulta" targetRef="gw_split"/>
+    <sequenceFlow id="f8" sourceRef="gw_split" targetRef="gw_hay_ordenes"/>
+    <sequenceFlow id="f9" sourceRef="gw_split" targetRef="gw_hay_receta"/>
+    <sequenceFlow id="f_con_ordenes" sourceRef="gw_hay_ordenes" targetRef="st_ordenes"><conditionExpression xsi:type="tFormalExpression">${environment.output.hayOrdenes}</conditionExpression></sequenceFlow>
+    <sequenceFlow id="f_sin_ordenes" sourceRef="gw_hay_ordenes" targetRef="gw_merge_a"/>
+    <sequenceFlow id="f10" sourceRef="st_ordenes" targetRef="gw_esperar"/>
+    <sequenceFlow id="f_espera" sourceRef="gw_esperar" targetRef="ice_resultado"><conditionExpression xsi:type="tFormalExpression">${environment.output.hayLaboratorio}</conditionExpression></sequenceFlow>
+    <sequenceFlow id="f_no_espera" sourceRef="gw_esperar" targetRef="gw_merge_a"/>
+    <sequenceFlow id="f11" sourceRef="ice_resultado" targetRef="gw_merge_a"/>
+    <sequenceFlow id="f12" sourceRef="gw_merge_a" targetRef="gw_join"/>
+    <sequenceFlow id="f_con_receta" sourceRef="gw_hay_receta" targetRef="st_receta"><conditionExpression xsi:type="tFormalExpression">${environment.output.hayReceta}</conditionExpression></sequenceFlow>
+    <sequenceFlow id="f_sin_receta" sourceRef="gw_hay_receta" targetRef="gw_merge_b"/>
+    <sequenceFlow id="f13" sourceRef="st_receta" targetRef="ut_dispensar"/>
+    <sequenceFlow id="f14" sourceRef="ut_dispensar" targetRef="st_dispensar"/>
+    <sequenceFlow id="f15" sourceRef="st_dispensar" targetRef="gw_merge_b"/>
+    <sequenceFlow id="f16" sourceRef="gw_merge_b" targetRef="gw_join"/>
+    <sequenceFlow id="f17" sourceRef="gw_join" targetRef="st_liquidar"/>
+    <sequenceFlow id="f18" sourceRef="st_liquidar" targetRef="st_cerrar"/>
+    <sequenceFlow id="f19" sourceRef="st_cerrar" targetRef="fin_ok"/>
+  </process>
+</definitions>

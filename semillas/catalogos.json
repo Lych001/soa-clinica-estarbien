@@ -1,0 +1,52 @@
+{
+  "loinc": {
+    "version": "LOINC 2.77 (extracto)",
+    "codigos": {
+      "718-7": { "descripcion": "Hemoglobina", "tipo": "LAB" },
+      "2345-7": { "descripcion": "Glucosa en ayunas", "tipo": "LAB" },
+      "2160-0": { "descripcion": "Creatinina", "tipo": "LAB" },
+      "2093-3": { "descripcion": "Colesterol total", "tipo": "LAB" },
+      "6690-2": { "descripcion": "Leucocitos", "tipo": "LAB" },
+      "3016-3": { "descripcion": "TSH", "tipo": "LAB" },
+      "5811-5": { "descripcion": "Densidad urinaria", "tipo": "LAB" },
+      "36643-5": { "descripcion": "Radiografía de tórax 2 incidencias", "tipo": "IMG" },
+      "24558-9": { "descripcion": "Ecografía abdominal completa", "tipo": "IMG" },
+      "30746-2": { "descripcion": "Radiografía de columna lumbar", "tipo": "IMG" }
+    }
+  },
+  "cie10": {
+    "version": "CIE-10 (extracto)",
+    "codigos": {
+      "Z00.0": { "descripcion": "Examen médico general" },
+      "E11.9": { "descripcion": "Diabetes mellitus tipo 2 sin complicaciones" },
+      "I10": { "descripcion": "Hipertensión esencial (primaria)" },
+      "J06.9": { "descripcion": "Infección aguda de las vías respiratorias superiores" },
+      "K29.7": { "descripcion": "Gastritis, no especificada" },
+      "M54.5": { "descripcion": "Lumbago no especificado" },
+      "E78.0": { "descripcion": "Hipercolesterolemia pura" },
+      "L20.9": { "descripcion": "Dermatitis atópica, no especificada" }
+    }
+  },
+  "petitorio": {
+    "version": "Petitorio institucional 2026",
+    "codigos": {
+      "MED-0001": { "descripcion": "Paracetamol 500 mg tableta", "precio": 0.3 },
+      "MED-0002": { "descripcion": "Ibuprofeno 400 mg tableta", "precio": 0.4 },
+      "MED-0003": { "descripcion": "Amoxicilina 500 mg cápsula", "precio": 0.6 },
+      "MED-0004": { "descripcion": "Metformina 850 mg tableta", "precio": 0.35 },
+      "MED-0005": { "descripcion": "Losartán 50 mg tableta", "precio": 0.5 },
+      "MED-0006": { "descripcion": "Omeprazol 20 mg cápsula", "precio": 0.3 },
+      "MED-0007": { "descripcion": "Atorvastatina 20 mg tableta", "precio": 0.8 },
+      "MED-0008": { "descripcion": "Loratadina 10 mg tableta", "precio": 0.25 }
+    }
+  },
+  "prestaciones": {
+    "version": "Tarifario 2026",
+    "codigos": {
+      "CONSULTA": { "descripcion": "Consulta externa", "precio": 80 },
+      "LABORATORIO": { "descripcion": "Examen de laboratorio (por analito)", "precio": 25 },
+      "IMAGENES": { "descripcion": "Estudio de imágenes", "precio": 120 },
+      "FARMACIA": { "descripcion": "Dispensación de farmacia", "precio": 0 }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "soa-clinica-estarbien",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Prototipo funcional de la arquitectura SOA de la Clínica Estar Bien (APF3, Arquitectura Orientada al Servicio, UTP 2026-2)",
+  "scripts": {
+    "start": "node scripts/iniciar.js",
+    "reiniciar": "node scripts/limpiar.js && node scripts/iniciar.js",
+    "demo": "node scripts/demo.js",
+    "pruebas": "node scripts/pruebas.js",
+    "limpiar": "node scripts/limpiar.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "bpmn-engine": "^26.0.6",
+    "fast-xml-parser": "^5.12.1",
+    "pdf-lib": "^1.17.1"
+  }
+}

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clínica Estar Bien · Consola SOA</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/web/estilos.css">
+</head>
+<body>
+  <div id="login" class="login oculto">
+    <div class="tarjeta login-caja">
+      <div class="marca"><span class="logo">EB</span><div><b>Clínica Estar Bien</b><small>Consola del prototipo SOA</small></div></div>
+      <label>Usuario<select id="l-usuario"></select></label>
+      <label>Contraseña<input id="l-clave" type="password" value="Estarbien2026"></label>
+      <label id="l-otp-caja">Código MFA (TOTP)
+        <div class="fila"><input id="l-otp" inputmode="numeric" maxlength="6" placeholder="6 dígitos"><button type="button" class="sec" id="l-otp-btn">Ver en el "celular"</button></div>
+      </label>
+      <button id="l-entrar">Ingresar</button>
+      <p class="error" id="l-error"></p>
+      <p class="nota">El inicio de sesión lo atiende el IAM (OAuth 2.0). El token JWT dura 10 minutos y lleva el rol y los alcances del usuario.</p>
+    </div>
+  </div>
+
+  <div id="app" class="oculto">
+    <aside>
+      <div class="marca"><span class="logo">EB</span><div><b>Estar Bien</b><small>Prototipo SOA · APF3</small></div></div>
+      <nav id="menu"></nav>
+      <div class="usuario"><div id="u-nombre"></div><small id="u-rol"></small><button class="sec" id="salir">Cerrar sesión</button></div>
+    </aside>
+    <main>
+      <header><h1 id="titulo"></h1><span id="subtitulo"></span></header>
+      <section id="vista"></section>
+    </main>
+  </div>
+  <div id="toast"></div>
+  <script src="/web/app.js"></script>
+</body>
+</html>
