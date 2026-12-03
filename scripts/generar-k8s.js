@@ -38,13 +38,13 @@ for (const [nombre, comps] of Object.entries(DESPLIEGUES)) {
   if (COMPARTEN_LEGADOS.includes(nombre)) { montajes.push({ name: 'legados', mountPath: '/app/datos/legados' }); volumenes.push({ name: 'legados', persistentVolumeClaim: { claimName: 'datos-legados' } }); }
   const sondaTcp = { tcpSocket: { port: COMPONENTES[comps[comps.length - 1]].puerto }, periodSeconds: 5 };
   y({ apiVersion: 'apps/v1', kind: 'Deployment', metadata: { name: nombre, namespace: NS, labels: { app: nombre } },
-    spec: { replicas: 1, selector: { matchLabels: { app: nombre } }, ...(esGateway ? {} : { strategy: { type: 'Recreate' } }),
+    spec: { replicas: esGateway ? 2 : 1, selector: { matchLabels: { app: nombre } }, ...(esGateway ? {} : { strategy: { type: 'Recreate' } }),
       template: { metadata: { labels: { app: nombre, capa: esGateway ? 'borde' : nombre } },
         spec: { automountServiceAccountToken: false, securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, seccompProfile: { type: 'RuntimeDefault' } },
           containers: [{ name: nombre, image: IMAGEN, imagePullPolicy: 'IfNotPresent', args: comps, ports: puertos,
             env: [{ name: 'SOA_DNS', value: 'si' }, { name: 'SOA_ESCUCHAR', value: '0.0.0.0' }, { name: 'SOA_DEMO', value: 'no' }],
             securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ['ALL'] } },
-            resources: esGateway ? { requests: { cpu: '100m', memory: '96Mi' }, limits: { cpu: '500m', memory: '256Mi' } } : { requests: { cpu: '100m', memory: '128Mi' }, limits: { cpu: '1', memory: '512Mi' } },
+            resources: esGateway ? { requests: { cpu: '250m', memory: '96Mi' }, limits: { cpu: '1', memory: '256Mi' } } : { requests: { cpu: '100m', memory: '128Mi' }, limits: { cpu: '1', memory: '512Mi' } },
             readinessProbe: esGateway ? { httpGet: { path: '/auth/modo', port: 8080 }, periodSeconds: 3 } : sondaTcp,
             livenessProbe: { ...sondaTcp, initialDelaySeconds: 15, periodSeconds: 10 },
             volumeMounts: montajes }],
@@ -59,7 +59,7 @@ for (const [nombre, comps] of Object.entries(DESPLIEGUES)) {
 // Autoescalado horizontal del borde: el gateway no guarda estado, así que puede tener varias réplicas.
 // Los servicios con datos escalarán igual cuando su estado viva en PostgreSQL (fase 2); en el prototipo guardan archivos.
 y({ apiVersion: 'autoscaling/v2', kind: 'HorizontalPodAutoscaler', metadata: { name: 'gateway', namespace: NS },
-  spec: { scaleTargetRef: { apiVersion: 'apps/v1', kind: 'Deployment', name: 'gateway' }, minReplicas: 1, maxReplicas: 4,
+  spec: { scaleTargetRef: { apiVersion: 'apps/v1', kind: 'Deployment', name: 'gateway' }, minReplicas: 2, maxReplicas: 6, // dos como mínimo: si una réplica cae, el borde sigue atendiendo (RNF02)
     metrics: [{ type: 'Resource', resource: { name: 'cpu', target: { type: 'Utilization', averageUtilization: 60 } } }],
     behavior: { scaleDown: { stabilizationWindowSeconds: 60 } } } });
 
@@ -73,6 +73,20 @@ y({ apiVersion: 'networking.k8s.io/v1', kind: 'NetworkPolicy', metadata: { name:
     ingress: [{ from: desde('gateway', 'plataforma', 'servicios-entidad', 'servicios-tarea-utilidad') }] } });
 y({ apiVersion: 'networking.k8s.io/v1', kind: 'NetworkPolicy', metadata: { name: 'legados-solo-desde-el-esb', namespace: NS },
   spec: { podSelector: { matchLabels: { app: 'legados' } }, policyTypes: ['Ingress'], ingress: [{ from: desde('plataforma') }] } });
+
+// Prueba de carga DENTRO del clúster (sin túneles): un Job con la misma imagen que ataca al Service del gateway
+const trabajoCarga = (nombre, rps, segundos) => ({ apiVersion: 'batch/v1', kind: 'Job', metadata: { name: nombre, namespace: NS },
+  spec: { backoffLimit: 0, template: { metadata: { labels: { app: 'prueba-carga' } }, spec: { restartPolicy: 'Never', automountServiceAccountToken: false,
+    securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000, seccompProfile: { type: 'RuntimeDefault' } },
+    containers: [{ name: 'carga', image: IMAGEN, imagePullPolicy: 'IfNotPresent', command: ['node', 'scripts/carga.js', '--rps', String(rps), '--segundos', String(segundos), '--reservas', '20'],
+      env: [{ name: 'CARGA_HOST', value: 'gateway' }],
+      securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ['ALL'] } },
+      resources: { requests: { cpu: '250m', memory: '128Mi' }, limits: { cpu: '1', memory: '256Mi' } },
+      volumeMounts: [{ name: 'secretos', mountPath: '/app/.secretos', readOnly: true }, { name: 'datos', mountPath: '/app/datos' }] }],
+    volumes: [{ name: 'secretos', projected: { sources: [{ secret: { name: 'soa-secretos', items: [{ key: 'boveda.json', path: 'boveda.json' }, { key: 'usuarios.json', path: 'usuarios.json' }] } },
+      { secret: { name: 'soa-tls', items: [{ key: 'gateway.crt', path: 'tls/gateway.crt' }] } }] } }, { name: 'datos', emptyDir: {} }] } } } });
+const pruebas = [trabajoCarga('carga-rnf01', 120, 60), trabajoCarga('carga-autoescalado', 280, 180)];
+fs.writeFileSync(path.join(__dirname, '..', 'deploy', 'k8s', 'pruebas-carga.yaml'), `# Generado por scripts/generar-k8s.js: no editar a mano.\n${pruebas.map((d) => `---\n${JSON.stringify(d, null, 1)}`).join('\n')}\n`);
 
 // YAML sin dependencias: JSON es YAML válido, un documento por objeto
 const salida = path.join(__dirname, '..', 'deploy', 'k8s', 'estarbien.yaml');

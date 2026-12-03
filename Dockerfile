@@ -11,7 +11,7 @@ COPY legados ./legados
 COPY procesos ./procesos
 COPY semillas ./semillas
 COPY web ./web
-COPY scripts/grupo.js ./scripts/grupo.js
+COPY scripts/grupo.js scripts/carga.js ./scripts/
 # Sin privilegios: el usuario "node" (uid 1000) solo escribe en /app/datos, que es un volumen
 RUN mkdir -p /app/datos && chown node:node /app/datos
 USER node

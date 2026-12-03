@@ -1,0 +1,247 @@
+# Generado por scripts/generar-k8s.js: no editar a mano.
+---
+{
+ "apiVersion": "batch/v1",
+ "kind": "Job",
+ "metadata": {
+  "name": "carga-rnf01",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "backoffLimit": 0,
+  "template": {
+   "metadata": {
+    "labels": {
+     "app": "prueba-carga"
+    }
+   },
+   "spec": {
+    "restartPolicy": "Never",
+    "automountServiceAccountToken": false,
+    "securityContext": {
+     "runAsNonRoot": true,
+     "runAsUser": 1000,
+     "runAsGroup": 1000,
+     "seccompProfile": {
+      "type": "RuntimeDefault"
+     }
+    },
+    "containers": [
+     {
+      "name": "carga",
+      "image": "estarbien/soa-prototipo:local",
+      "imagePullPolicy": "IfNotPresent",
+      "command": [
+       "node",
+       "scripts/carga.js",
+       "--rps",
+       "120",
+       "--segundos",
+       "60",
+       "--reservas",
+       "20"
+      ],
+      "env": [
+       {
+        "name": "CARGA_HOST",
+        "value": "gateway"
+       }
+      ],
+      "securityContext": {
+       "allowPrivilegeEscalation": false,
+       "readOnlyRootFilesystem": true,
+       "capabilities": {
+        "drop": [
+         "ALL"
+        ]
+       }
+      },
+      "resources": {
+       "requests": {
+        "cpu": "250m",
+        "memory": "128Mi"
+       },
+       "limits": {
+        "cpu": "1",
+        "memory": "256Mi"
+       }
+      },
+      "volumeMounts": [
+       {
+        "name": "secretos",
+        "mountPath": "/app/.secretos",
+        "readOnly": true
+       },
+       {
+        "name": "datos",
+        "mountPath": "/app/datos"
+       }
+      ]
+     }
+    ],
+    "volumes": [
+     {
+      "name": "secretos",
+      "projected": {
+       "sources": [
+        {
+         "secret": {
+          "name": "soa-secretos",
+          "items": [
+           {
+            "key": "boveda.json",
+            "path": "boveda.json"
+           },
+           {
+            "key": "usuarios.json",
+            "path": "usuarios.json"
+           }
+          ]
+         }
+        },
+        {
+         "secret": {
+          "name": "soa-tls",
+          "items": [
+           {
+            "key": "gateway.crt",
+            "path": "tls/gateway.crt"
+           }
+          ]
+         }
+        }
+       ]
+      }
+     },
+     {
+      "name": "datos",
+      "emptyDir": {}
+     }
+    ]
+   }
+  }
+ }
+}
+---
+{
+ "apiVersion": "batch/v1",
+ "kind": "Job",
+ "metadata": {
+  "name": "carga-autoescalado",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "backoffLimit": 0,
+  "template": {
+   "metadata": {
+    "labels": {
+     "app": "prueba-carga"
+    }
+   },
+   "spec": {
+    "restartPolicy": "Never",
+    "automountServiceAccountToken": false,
+    "securityContext": {
+     "runAsNonRoot": true,
+     "runAsUser": 1000,
+     "runAsGroup": 1000,
+     "seccompProfile": {
+      "type": "RuntimeDefault"
+     }
+    },
+    "containers": [
+     {
+      "name": "carga",
+      "image": "estarbien/soa-prototipo:local",
+      "imagePullPolicy": "IfNotPresent",
+      "command": [
+       "node",
+       "scripts/carga.js",
+       "--rps",
+       "280",
+       "--segundos",
+       "180",
+       "--reservas",
+       "20"
+      ],
+      "env": [
+       {
+        "name": "CARGA_HOST",
+        "value": "gateway"
+       }
+      ],
+      "securityContext": {
+       "allowPrivilegeEscalation": false,
+       "readOnlyRootFilesystem": true,
+       "capabilities": {
+        "drop": [
+         "ALL"
+        ]
+       }
+      },
+      "resources": {
+       "requests": {
+        "cpu": "250m",
+        "memory": "128Mi"
+       },
+       "limits": {
+        "cpu": "1",
+        "memory": "256Mi"
+       }
+      },
+      "volumeMounts": [
+       {
+        "name": "secretos",
+        "mountPath": "/app/.secretos",
+        "readOnly": true
+       },
+       {
+        "name": "datos",
+        "mountPath": "/app/datos"
+       }
+      ]
+     }
+    ],
+    "volumes": [
+     {
+      "name": "secretos",
+      "projected": {
+       "sources": [
+        {
+         "secret": {
+          "name": "soa-secretos",
+          "items": [
+           {
+            "key": "boveda.json",
+            "path": "boveda.json"
+           },
+           {
+            "key": "usuarios.json",
+            "path": "usuarios.json"
+           }
+          ]
+         }
+        },
+        {
+         "secret": {
+          "name": "soa-tls",
+          "items": [
+           {
+            "key": "gateway.crt",
+            "path": "tls/gateway.crt"
+           }
+          ]
+         }
+        }
+       ]
+      }
+     },
+     {
+      "name": "datos",
+      "emptyDir": {}
+     }
+    ]
+   }
+  }
+ }
+}

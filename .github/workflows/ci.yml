@@ -91,16 +91,21 @@ jobs:
           kubectl -n estarbien wait --for=condition=available deployment --all --timeout=240s
           kubectl -n estarbien get pods -o wide
           kubectl -n kube-system wait --for=condition=available deployment/metrics-server --timeout=180s
-      - name: Prueba de carga a través del clúster y autoescalado del gateway
+      - name: RNF01 medido DENTRO del clúster (Job contra el Service del gateway, sin túneles)
         run: |
-          kubectl -n estarbien port-forward svc/gateway 8443:8443 > /dev/null 2>&1 &
-          sleep 25
-          node scripts/carga.js --rps 120 --segundos 30 | tee carga-k8s.txt || true
+          sleep 20
+          node -e "const y=require('fs').readFileSync('deploy/k8s/pruebas-carga.yaml','utf8').split('\n---\n').slice(1);require('fs').writeFileSync('job1.json',y[0]);require('fs').writeFileSync('job2.json',y[1])"
+          kubectl apply -f job1.json
+          kubectl -n estarbien wait --for=condition=complete job/carga-rnf01 --timeout=240s || true
+          kubectl -n estarbien logs job/carga-rnf01 | tee carga-k8s.txt
+      - name: Autoescalado del gateway bajo carga sostenida
+        run: |
           echo "Réplicas del gateway antes: $(kubectl -n estarbien get deploy gateway -o jsonpath='{.status.replicas}')" | tee hpa.txt
-          node scripts/carga.js --rps 250 --segundos 150 --reservas 3 > carga-hpa.txt 2>&1 &
-          for i in $(seq 1 12); do sleep 15; kubectl -n estarbien get hpa gateway --no-headers | tee -a hpa.txt; done
-          wait || true
-          echo "Réplicas del gateway después: $(kubectl -n estarbien get deploy gateway -o jsonpath='{.status.replicas}')" | tee -a hpa.txt
+          kubectl apply -f job2.json
+          for i in $(seq 1 16); do sleep 15; kubectl -n estarbien get hpa gateway --no-headers | tee -a hpa.txt; done
+          kubectl -n estarbien wait --for=condition=complete job/carga-autoescalado --timeout=120s || true
+          echo "Réplicas máximas observadas: $(awk '$1=="gateway" {print $7}' hpa.txt | sort -n | tail -1)" | tee -a hpa.txt
+          kubectl -n estarbien logs job/carga-autoescalado | tee carga-hpa.txt
       - name: ¿El CNI hace cumplir la NetworkPolicy? (un servicio de entidad intenta llegar al HIS)
         run: |
           kubectl -n estarbien exec deploy/servicios-entidad -- node -e "fetch('https://his:7001/salud',{signal:AbortSignal.timeout(4000)}).then(r=>console.log('ALCANZADO',r.status)).catch(e=>console.log('BLOQUEADO',e.cause?.code||e.name))" | tee np.txt || true

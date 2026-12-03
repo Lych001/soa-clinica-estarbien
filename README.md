@@ -33,10 +33,19 @@ Luego abre **https://127.0.0.1:8443** (TLS 1.3) o **http://127.0.0.1:8080** en e
 En otra terminal, con la plataforma encendida:
 
 ```bash
-npm run demo       # recorre una atención completa por el API y muestra cada paso
-npm run pruebas    # 29 pruebas automáticas (TLS, credenciales, idempotencia, 409, circuit breaker, DLQ, ABAC…); córrelas sobre datos limpios
-npm run carga      # prueba de carga por HTTPS: RNF01 (p95 < 400 ms a 120 peticiones/s), TLS 1.3, X-Correlation-ID y reserva de extremo a extremo
-npm run reiniciar  # borra los datos y vuelve a empezar desde cero
+npm run demo            # recorre una atención completa por el API y muestra cada paso
+npm run pruebas         # 32 pruebas automáticas (TLS, mTLS, credenciales, idempotencia, 409, circuit breaker, DLQ, ABAC…); sobre datos limpios
+npm run carga           # prueba de carga por HTTPS: RNF01, RNF04, RNF05 y reserva de extremo a extremo
+npm run disponibilidad  # monitoreo sintético; con --caos mata un proceso y mide la recuperación automática (RNF02)
+npm run certificar      # kit de certificación de contratos de las aseguradoras y del LIS
+npm run reiniciar       # borra los datos y vuelve a empezar desde cero
+```
+
+Con la plataforma **detenida**:
+
+```bash
+npm run simulacro       # desastre y restauración: mide el RTO y el RPO (RNF08)
+npm run evidencia       # TODO lo anterior desde cero; escribe docs/evidencia/EVIDENCIA.md
 ```
 
 ### Usuarios de demostración
@@ -97,9 +106,52 @@ El informe propone productos de nivel empresarial. Para que el prototipo corra e
 | HashiCorp Vault | `.secretos/boveda.json`, que se genera al primer arranque y no se versiona |
 | Spring Boot (Java) | Node.js (los servicios son independientes del lenguaje: los define su contrato) |
 
-**No incluido en el prototipo:** mTLS entre los componentes internos (corren en `127.0.0.1`; el borde sí va por TLS 1.3), Kubernetes, la conexión real con SUNAT o con aseguradoras reales, y el despliegue en la nube del piloto (fase 2 del plan).
+**No incluido en el prototipo:** la conexión real con SUNAT y con los proveedores reales (LIS, PACS e IAFAS: hay un kit para certificarlos contra su sandbox), PostgreSQL y el despliegue en la nube del piloto (fase 2 del plan).
 
 ---
+
+## Evidencia reproducible
+
+- **[`docs/evidencia/EVIDENCIA.md`](docs/evidencia/EVIDENCIA.md)**: el resultado de `npm run evidencia`, con todos los números de abajo. Cualquiera puede repetirlo con `npm install` y `npm run evidencia`.
+- **GitHub Actions** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) lo vuelve a correr en cada cambio, en una máquina limpia, y además:
+  - busca secretos en el código (gitleaks), vulnerabilidades en dependencias (`npm audit`) y defectos con análisis estático (Semgrep);
+  - construye la imagen, la despliega en un clúster Kubernetes (kind), corre la prueba de carga a través del clúster y comprueba el autoescalado del gateway.
+  La evidencia queda como artefacto descargable en cada ejecución.
+
+## Seguridad del prototipo
+
+| Control | Cómo está implementado |
+|---|---|
+| Credenciales | Contraseña aleatoria por usuario (scrypt), secretos TOTP y secreto por cliente OAuth, generados en `.secretos/` y fuera del repositorio |
+| Borde | Gateway con TLS 1.3 únicamente y HSTS; modo producción sin endpoints de demostración |
+| Entre componentes | **mTLS** (TLS 1.3 mutuo) con una CA interna y un certificado por componente (`.secretos/pki`); sin certificado no hay conexión |
+| Token ligado al certificado | Un token de servicio solo vale si lo presenta el componente dueño del certificado |
+| Solo el ESB toca los legados | Los sistemas existentes rechazan cualquier certificado que no sea el del ESB |
+| En Kubernetes | Pod Security *restricted*, sin root, sistema de archivos de solo lectura, sin capacidades, cada pod recibe solo sus claves y NetworkPolicy que cierra todo salvo los caminos de la arquitectura |
+
+## Disponibilidad y recuperación (RNF02, RNF08)
+
+- **Supervisor:** si un proceso muere, `npm start` lo vuelve a levantar solo (lo que en Kubernetes hacen las sondas y `restartPolicy`).
+- **`npm run disponibilidad -- --caos`:** sondea los 32 componentes y una transacción de negocio cada segundo, mata a la fuerza el proceso de los 10 servicios de entidad y mide cuánto tarda en volver.
+- **Respaldos** cada 15 minutos en `respaldos/` con huella SHA-256 por archivo (RPO de 15 min). `npm run respaldo` toma uno a mano.
+- **`npm run simulacro`:** respaldo, más operaciones, caída con pérdida total de datos, restauración verificada, arranque y comprobación. Mide el RTO real y muestra qué se pierde (solo lo posterior al último respaldo).
+
+## Despliegue
+
+- `Dockerfile`: una sola imagen; cada Deployment la arranca con sus componentes.
+- `deploy/k8s/estarbien.yaml`: generado con `node scripts/generar-k8s.js` desde el mapa de componentes (no se edita a mano). Para instalarlo: `node scripts/preparar-secretos.js`, crea los secretos `soa-secretos`, `soa-pki` y `soa-tls` desde `.secretos/` y aplica el archivo (ver el job `kubernetes` del CI).
+- El gateway escala solo (HPA de 1 a 4 réplicas). Los servicios con datos quedan en una réplica porque en el prototipo guardan archivos; escalarán cuando su estado viva en PostgreSQL.
+
+## Certificación de proveedores
+
+`npm run certificar` comprueba el contrato que espera el ESB: campos y tipos, afiliado no encontrado, WS-Security inválido, mensajes repetidos, liquidación con y sin autorización, tiempo de respuesta y formato del archivo del LIS. Hoy corre contra los simuladores; en el piloto se apunta al sandbox de cada proveedor:
+
+```bash
+npm run certificar -- --iafas IAFAS-01 --url https://sandbox.proveedor.pe/cobertura --doc 12345678
+npm run certificar -- --lis archivo-real-del-lis.txt
+```
+
+Contra los simuladores ya deja un hallazgo real: la API de IAFAS-04 responde sin ninguna credencial, y eso debe resolverse antes de producción.
 
 ## Prueba de carga (RNF01, RNF04, RNF05)
 
@@ -107,7 +159,7 @@ El informe propone productos de nivel empresarial. Para que el prototipo corra e
 
 Opciones: `--rps 120 --segundos 30 --reservas 30`. Cada corrida queda en `datos/carga/`.
 
-Resultado de referencia (laptop de 2 núcleos, Node 22, 3 de diciembre de 2026):
+Resultado de referencia (máquina de 2 núcleos, Node 22, 3 de diciembre de 2026; el más reciente está en `docs/evidencia/`):
 
 | Medición | Objetivo | Resultado |
 |---|---|---|
@@ -148,7 +200,9 @@ legados/        sistemas existentes simulados (HIS, LIS, Farmacia, PACS, contabl
 procesos/       atencion-ambulatoria.bpmn · requiere-autorizacion.dmn.json
 semillas/       usuarios sin secretos y catálogos (LOINC, CIE-10, petitorio, tarifario)
 web/            consola (HTML + JS, sin frameworks)
-scripts/        iniciar · demo · pruebas · carga · limpiar
+scripts/        iniciar · demo · pruebas · carga · disponibilidad · simulacro · certificar-proveedor · evidencia · generar-k8s
+deploy/k8s/     manifiestos de Kubernetes (generados)
+docs/evidencia/ resultados de la última corrida de npm run evidencia
 ```
 
-Todos los datos de la demo se guardan en `datos/` y las credenciales en `.secretos/`; ninguna de las dos carpetas se versiona.
+Los datos de la demo se guardan en `datos/`, los respaldos en `respaldos/` y las credenciales y certificados en `.secretos/`; ninguna de esas carpetas se versiona.

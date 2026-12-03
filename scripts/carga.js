@@ -10,6 +10,7 @@ const https = require('https'); const fs = require('fs'); const path = require('
 const { RAIZ, DATOS } = require('../lib/config');
 const { secretoCliente } = require('../lib/credenciales');
 const PUERTO_TLS = Number(process.env.PUERTO_TLS || 8443);
+const HOST_CARGA = process.env.CARGA_HOST || '127.0.0.1'; // en Kubernetes: el Service "gateway"
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i > 0 ? Number(process.argv[i + 1]) : d; };
 const RPS = arg('rps', 120), SEG = arg('segundos', 30), RESERVAS = arg('reservas', 30);
@@ -21,7 +22,7 @@ function pedir(metodo, ruta, { token, body, headers = {} } = {}) {
     const t0 = process.hrtime.bigint();
     const h = { ...headers }; if (token) h.authorization = `Bearer ${token}`;
     const datos = body === undefined ? null : JSON.stringify(body); if (datos) { h['content-type'] = 'application/json'; h['content-length'] = Buffer.byteLength(datos); }
-    const req = https.request({ host: '127.0.0.1', port: PUERTO_TLS, method: metodo, path: ruta, headers: h, agent: agente }, (res) => {
+    const req = https.request({ host: HOST_CARGA, servername: 'localhost', port: PUERTO_TLS, method: metodo, path: ruta, headers: h, agent: agente }, (res) => {
       const tls = res.socket?.getProtocol?.(); let t = ''; res.on('data', (c) => { t += c; });
       res.on('end', () => { let j; try { j = JSON.parse(t); } catch { j = t; }
         ok({ status: res.statusCode, body: j, ms: Number(process.hrtime.bigint() - t0) / 1e6, cid: res.headers['x-correlation-id'], tls }); });
@@ -35,7 +36,7 @@ const f = (x) => `${x.toFixed(1)} ms`;
 const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 (async () => {
-  console.log(`\nPrueba de carga · Clínica Estar Bien · https://127.0.0.1:${PUERTO_TLS}\n`);
+  console.log(`\nPrueba de carga · Clínica Estar Bien · https://${HOST_CARGA}:${PUERTO_TLS}\n`);
   // 1) El portal de citas se autentica como cliente OAuth 2.0 (client_credentials) con su propia credencial
   const tk = await pedir('POST', '/auth/token', { body: { grant_type: 'client_credentials', client_id: 'portal-citas', client_secret: secretoCliente('portal-citas') } });
   if (tk.status !== 200) throw new Error(`No se obtuvo token del IAM: ${tk.status} ${JSON.stringify(tk.body)}`);
