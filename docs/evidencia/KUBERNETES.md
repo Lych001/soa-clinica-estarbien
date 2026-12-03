@@ -1,6 +1,6 @@
 # Evidencia del despliegue en Kubernetes
 
-Ejecución de GitHub Actions del 3 de diciembre de 2026 (job **Despliegue en Kubernetes (kind) y autoescalado**, commit `de799e6`), en un clúster kind de un nodo dentro del runner de GitHub. Cada cambio en `main` repite este procedimiento y su resultado se ve en la pestaña **Actions** del repositorio.
+Ejecución de GitHub Actions del 3 de diciembre de 2026 (job **Despliegue en Kubernetes (kind) y autoescalado**), en un clúster kind de un nodo dentro del runner de GitHub. Cada cambio en `main` repite este procedimiento y su resultado se ve en la pestaña **Actions** del repositorio.
 
 ## Qué se hizo
 

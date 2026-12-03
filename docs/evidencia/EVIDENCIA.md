@@ -1,6 +1,6 @@
 # Evidencia de ejecución del prototipo
 
-Generada con `npm run evidencia` · commit `8d1463a` · 3/12/2026, 2:13:04 a. m. (hora de Lima)
+Generada con `npm run evidencia` · 3/12/2026, 2:13:04 a. m. (hora de Lima)
 Equipo: Intel(R) Xeon(R) Processor @ 2.30GHz · 2 núcleos · 8 GB · linux · Node v22.23.5
 Duración total: 161 s. Todo se ejecutó desde cero: datos, credenciales y certificados propios de esta corrida.
 
