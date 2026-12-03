@@ -1,4 +1,5 @@
 // ADP-PACS: OrdenRegistrada (imágenes) → HL7 v2 ORM^O01 hacia el PACS; el informe vuelve como HL7 v2 ORU^R01
+const { agente } = require('../../../lib/pki');
 // y se publica como InformeImagenPublicado (DiagnosticReport canónico).
 const { url } = require('../../../lib/config');
 const { contexto } = require('../../../lib/cliente');
@@ -16,7 +17,7 @@ module.exports = (s) => {
       `OBR|1|${o.ordenId}||${e.codigo}^${e.descripcion}^LN|||${fecha}`,
     ].join('\r');
     s.traza('Message Translator', 'OrdenRegistrada → HL7 v2 ORM^O01', orm.replace(/\r/g, ' ⏎ '));
-    const r = await fetch(`${url('pacs')}/hl7`, { method: 'POST', headers: { 'content-type': 'x-application/hl7-v2+er7' }, body: orm });
+    const r = await fetch(`${url('pacs')}/hl7`, { dispatcher: agente('esb'), method: 'POST', headers: { 'content-type': 'x-application/hl7-v2+er7' }, body: orm });
     const ack = await r.text();
     if (!ack.includes('MSA|AA')) throw new Error(`PACS no aceptó la orden: ${ack}`); // el broker reintenta
     s.traza('Channel Adapter', 'PACS respondió ACK AA (orden aceptada)');

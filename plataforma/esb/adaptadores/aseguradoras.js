@@ -1,4 +1,5 @@
 // ADP-Aseguradoras: enrutamiento por contenido (código IAFAS), transformación canónico ⇄ formato de cada
+const { agente } = require('../../../lib/pki');
 // aseguradora, WS-Security UsernameToken para las SOAP y circuit breaker por aseguradora.
 const crypto = require('crypto');
 const { url } = require('../../../lib/config');
@@ -40,7 +41,7 @@ module.exports = (s) => {
       s.traza('Message Translator', `canónico JSON → JSON propio de ${iafas}`, cuerpo);
     }
     try {
-      const r = await fetch(url('aseguradoras') + ruta[tipo], { method: 'POST', headers, body: cuerpo, signal: AbortSignal.timeout(4000) });
+      const r = await fetch(url('aseguradoras') + ruta[tipo], { dispatcher: agente('esb'), method: 'POST', headers, body: cuerpo, signal: AbortSignal.timeout(4000) });
       const texto = await r.text();
       if (!r.ok && ruta.canal === 'REST') throw new Error(`HTTP ${r.status}`);
       cb.exito();

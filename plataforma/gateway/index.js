@@ -3,6 +3,7 @@
 // y sirve la consola web. Los servicios internos, el ESB y los sistemas existentes no se exponen directamente.
 const http = require('http');
 const https = require('https');
+const { agente } = require('../../lib/pki');
 const fs = require('fs'); const path = require('path');
 const crypto = require('crypto');
 const { COMPONENTES, url, RAIZ } = require('../../lib/config');
@@ -24,7 +25,7 @@ function cuota(clave, aplicacion) {
 async function reenviar(req, res, destino, cid, cuerpo) {
   const h = { 'x-correlation-id': cid };
   for (const k of ['authorization', 'content-type', 'idempotency-key', 'x-acceso-emergencia']) if (req.headers[k]) h[k] = req.headers[k];
-  const r = await fetch(destino, { method: req.method, headers: h, body: ['GET', 'HEAD'].includes(req.method) ? undefined : cuerpo, signal: AbortSignal.timeout(30000) });
+  const r = await fetch(destino, { dispatcher: agente('gateway'), method: req.method, headers: h, body: ['GET', 'HEAD'].includes(req.method) ? undefined : cuerpo, signal: AbortSignal.timeout(30000) });
   const buf = Buffer.from(await r.arrayBuffer());
   res.writeHead(r.status, { 'content-type': r.headers.get('content-type') || 'application/json', 'x-correlation-id': cid });
   res.end(buf);

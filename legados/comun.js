@@ -1,5 +1,6 @@
 // Utilidades de los sistemas existentes simulados (no usan el marco SOA: así son los legados).
-const http = require('http');
+const https = require('https');
+const { opcionesServidor, identidadPar } = require('../lib/pki');
 const { XMLParser } = require('fast-xml-parser');
 const { COMPONENTES, url } = require('../lib/config');
 
@@ -7,7 +8,7 @@ const xml = new XMLParser({ ignoreAttributes: false, removeNSPrefix: true, parse
 
 function servidorLegado(id, manejador) {
   const meta = COMPONENTES[id];
-  const srv = http.createServer(async (req, res) => {
+  const srv = https.createServer(opcionesServidor(id), async (req, res) => {
     let cuerpo = '';
     for await (const t of req) cuerpo += t;
     const responder = (status, body, tipo = 'application/json') => {
@@ -16,6 +17,10 @@ function servidorLegado(id, manejador) {
     };
     try {
       if (req.url === '/salud') return responder(200, { estado: 'UP', sistema: meta.nombre });
+      // Regla de la arquitectura hecha cumplir por mTLS: solo el ESB llega a los sistemas existentes
+      // (excepción: el panel de control del simulador, que la consola usa por el gateway para provocar fallas en la demo)
+      const control = /^\/(admin\/|estado)/.test(req.url) && identidadPar(req) === 'gateway';
+      if (identidadPar(req) !== 'esb' && !control) return responder(403, { error: 'COMPONENTE_NO_AUTORIZADO', detalle: `${identidadPar(req)} no es el ESB` });
       await manejador(req, cuerpo, responder, new URL(req.url, 'http://x'));
     } catch (e) { console.error(`[${id}]`, e); responder(500, { error: e.message }); }
   });

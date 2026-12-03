@@ -1,4 +1,5 @@
 // ADP-HIS: el HIS (Oracle 11g) solo habla su SOAP de 2016 con campos en mayúsculas y fechas DD/MM/AAAA.
+const { agente } = require('../../../lib/pki');
 // El adaptador lo traduce al modelo canónico Paciente (alineado con FHIR Patient) y registra las atenciones
 // en el HIS, que sigue siendo el sistema de registro durante la transición (patrón estrangulador).
 const { url } = require('../../../lib/config');
@@ -13,7 +14,7 @@ module.exports = (s) => {
     const doc = String(ctx.query.documento || '');
     if (!/^[0-9]{8}$/.test(doc)) s.problema(400, 'DOCUMENTO_INVALIDO', 'Documento inválido');
     s.traza('Channel Adapter', 'ADP-HIS → SOAP BuscarPaciente (WSDL 2016)', `NRO_DOC=${doc}`);
-    const r = await fetch(`${url('his')}/HISService/v2016`, { method: 'POST', headers: { 'content-type': 'text/xml', soapaction: 'BuscarPaciente' },
+    const r = await fetch(`${url('his')}/HISService/v2016`, { dispatcher: agente('esb'), method: 'POST', headers: { 'content-type': 'text/xml', soapaction: 'BuscarPaciente' },
       body: soap(`<h:BuscarPaciente><h:NRO_DOC>${doc}</h:NRO_DOC></h:BuscarPaciente>`), signal: AbortSignal.timeout(5000) });
     const b = xml.parse(await r.text()).Envelope.Body.BuscarPacienteResponse;
     if (b.ENCONTRADO !== 'S') { s.traza('Channel Adapter', 'HIS: paciente no existe'); return { status: 404, body: { encontrado: false } }; }
@@ -29,7 +30,7 @@ module.exports = (s) => {
   // Cuando una atención se cierra, el HIS la registra (sigue siendo la fuente oficial durante la transición)
   s.suscribir('AtencionCerrada', async (d) => {
     s.traza('Channel Adapter', 'ADP-HIS → SOAP RegistrarAtencion', `atención ${d.atencionId}`);
-    const r = await fetch(`${url('his')}/HISService/v2016`, { method: 'POST', headers: { 'content-type': 'text/xml' },
+    const r = await fetch(`${url('his')}/HISService/v2016`, { dispatcher: agente('esb'), method: 'POST', headers: { 'content-type': 'text/xml' },
       body: soap(`<h:RegistrarAtencion><h:NRO_HC>${d.hisNroHc || 'SIN-HC'}</h:NRO_HC><h:FECHA>${new Date().toLocaleDateString('es-PE')}</h:FECHA><h:ESPECIALIDAD>${d.especialidad || ''}</h:ESPECIALIDAD><h:CIE10>${d.diagnostico || ''}</h:CIE10></h:RegistrarAtencion>`) });
     if (!r.ok) throw new Error('HIS no registró la atención'); // el broker reintenta
   });

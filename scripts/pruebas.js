@@ -55,9 +55,24 @@ const admin = (t, m, r, b) => api(t, m, `/plataforma${r}`, b);
     const r = await fetch(`${url('gateway')}/auth/token`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ grant_type: 'client_credentials', client_id: 'esb', client_secret: secretoCliente('portal-citas') }) });
     debe(r.status === 401, r.status);
   });
+  await prueba('mTLS: un servicio interno rechaza la conexión sin certificado de cliente', async () => {
+    const { material } = require('../lib/pki'); const tls = require('tls');
+    const r = await new Promise((ok) => { const c = tls.connect({ host: '127.0.0.1', port: 9102, ca: material('pruebas').ca, servername: 'localhost' }, () => { c.write('GET /salud HTTP/1.1\r\nHost: x\r\n\r\n'); }); c.on('data', (d) => { ok(String(d).slice(0, 12)); c.destroy(); }); c.on('error', (e) => ok(`rechazado (${e.code || e.message})`)); c.on('close', () => ok('rechazado (cerrada)')); });
+    debe(r.startsWith('rechazado'), r); return r;
+  });
+  await prueba('mTLS: solo el ESB llega a los sistemas existentes (otro certificado → 403)', async () => {
+    const r = await fetch(`${url('his')}/HISService/v2016`, { dispatcher: require('../lib/pki').agente('pruebas'), method: 'POST', headers: { 'content-type': 'text/xml' }, body: '<x/>' });
+    debe(r.status === 403, r.status); return (await r.json()).detalle;
+  });
+  await prueba('Token ligado al certificado: el token de un servicio no sirve desde otro componente', async () => {
+    const { agente } = require('../lib/pki'); const { secretoCliente } = require('../lib/credenciales');
+    const t = await (await fetch(`${url('iam')}/token`, { dispatcher: agente('pruebas'), method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ grant_type: 'client_credentials', client_id: 'reserva-cita', client_secret: secretoCliente('reserva-cita') }) })).json();
+    const r = await fetch(`${url('agenda')}/medicos`, { dispatcher: agente('pruebas'), headers: { authorization: `Bearer ${t.access_token}` } });
+    const j = await r.json(); debe(r.status === 401 && j.codigo === 'TOKEN_NO_LIGADO', `${r.status} ${j.codigo}`); return j.detail;
+  });
   await prueba('WS-Security: la aseguradora rechaza un UsernameToken inválido', async () => {
     const env = `<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Header><wsse:Security xmlns:wsse="x"><wsse:UsernameToken><wsse:Username>ESTARBIEN_ESB</wsse:Username><wsse:Password>falso</wsse:Password><wsse:Nonce>AAAA</wsse:Nonce><wsu:Created xmlns:wsu="y">${new Date().toISOString()}</wsu:Created></wsse:UsernameToken></wsse:Security></soap:Header><soap:Body><ConsultarCoberturaRequest><NumeroDocumento>45871236</NumeroDocumento></ConsultarCoberturaRequest></soap:Body></soap:Envelope>`;
-    const r = await fetch(`${url('aseguradoras')}/iafas01/soap`, { method: 'POST', headers: { 'content-type': 'text/xml' }, body: env }); const t = await r.text();
+    const r = await fetch(`${url('aseguradoras')}/iafas01/soap`, { dispatcher: require('../lib/pki').agente('esb'), method: 'POST', headers: { 'content-type': 'text/xml' }, body: env }); const t = await r.text();
     debe(t.includes('FailedAuthentication'), t.slice(0, 80));
   });
 
