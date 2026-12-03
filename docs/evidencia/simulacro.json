@@ -1,5 +1,5 @@
 {
-  "fecha": "2026-12-03T06:54:14.374Z",
+  "fecha": "2026-12-03T07:13:03.291Z",
   "rtoSeg": 3.6,
   "rpoRealSeg": 3.4,
   "frecuenciaRespaldoMin": 15,
@@ -9,7 +9,7 @@
   "recuperadas": 8,
   "citasPosterioresAlRespaldo": 4,
   "perdidas": 4,
-  "bitacora": "íntegra (838 registros)",
+  "bitacora": "íntegra (861 registros)",
   "transaccionTrasRestaurar": true,
   "nuevaReserva": true
 }

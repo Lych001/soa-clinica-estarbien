@@ -1,6 +1,6 @@
 # Evidencia de ejecución del prototipo
 
-Generada con `npm run evidencia` · commit `90cc845` · 3/12/2026, 1:54:15 a. m. (hora de Lima)
+Generada con `npm run evidencia` · commit `8d1463a` · 3/12/2026, 2:13:04 a. m. (hora de Lima)
 Equipo: Intel(R) Xeon(R) Processor @ 2.30GHz · 2 núcleos · 8 GB · linux · Node v22.23.5
 Duración total: 161 s. Todo se ejecutó desde cero: datos, credenciales y certificados propios de esta corrida.
 
@@ -9,11 +9,11 @@ Duración total: 161 s. Todo se ejecutó desde cero: datos, credenciales y certi
 | Requisito | Meta | Resultado medido | Estado |
 |---|---|---|---|
 | Pruebas funcionales y de seguridad | todas | 32 de 32 superadas | ✅ Cumple |
-| RNF01 Rendimiento | p95 < 400 ms a 120 pet/s | p95 6.9 ms · 3600 consultas · 0 errores | ✅ Cumple |
-| RNF01 a 250 pet/s (holgura) | — | p95 12.1 ms · 0 errores | — |
+| RNF01 Rendimiento | p95 < 400 ms a 120 pet/s | p95 5.6 ms · 3600 consultas · 0 errores | ✅ Cumple |
+| RNF01 a 250 pet/s (holgura) | — | p95 12.9 ms · 0 errores | — |
 | RNF04 Seguridad en tránsito | TLS 1.3 | TLSv1.3 en el borde; mTLS TLS 1.3 entre componentes | ✅ Cumple |
 | RNF05 Trazabilidad | 100 % con X-Correlation-ID | 3600 de 3600 | ✅ Cumple |
-| Reserva de extremo a extremo | en segundos | p95 18.8 ms (23 reservas) | ✅ Cumple |
+| Reserva de extremo a extremo | en segundos | p95 34 ms (23 reservas) | ✅ Cumple |
 | RNF02 Disponibilidad (ventana de 60 s con una falla inyectada) | 99,5 % mensual | 98.75 % de la transacción · recuperación automática en 0.8 s | se verifica en el piloto |
 | RNF08 RTO | 2 h | 3.6 s del desastre al servicio verificado | ✅ Cumple |
 | RNF08 RPO | 15 min | respaldos cada 15 min; se perdió solo lo posterior al último respaldo (4 de 4) | ✅ Cumple |
@@ -38,7 +38,7 @@ Duración total: 161 s. Todo se ejecutó desde cero: datos, credenciales y certi
 - ✅ **Seguridad (sección 9)** · mTLS: solo el ESB llega a los sistemas existentes (otro certificado → 403) — pruebas no es el ESB
 - ✅ **Seguridad (sección 9)** · Token ligado al certificado: el token de un servicio no sirve desde otro componente — token de svc:reserva-cita, certificado de pruebas
 - ✅ **Seguridad (sección 9)** · WS-Security: la aseguradora rechaza un UsernameToken inválido
-- ✅ **Reserva, agenda y cobertura (RF01–RF03)** · Idempotency-Key: reintentar no duplica la cita — misma cita 4a66c82b
+- ✅ **Reserva, agenda y cobertura (RF01–RF03)** · Idempotency-Key: reintentar no duplica la cita — misma cita 9df1f1c4
 - ✅ **Reserva, agenda y cobertura (RF01–RF03)** · Bloqueo optimista: dos reservas simultáneas del mismo horario → una 201 y una 409 — HORARIO_OCUPADO
 - ✅ **Reserva, agenda y cobertura (RF01–RF03)** · Cita duplicada del mismo paciente el mismo día → 409
 - ✅ **Reserva, agenda y cobertura (RF01–RF03)** · Cobertura NO vigente (IAFAS-04) → 422 antes de reservar
@@ -46,7 +46,7 @@ Duración total: 161 s. Todo se ejecutó desde cero: datos, credenciales y certi
 - ✅ **Reserva, agenda y cobertura (RF01–RF03)** · Paciente que no está en el EMPI se importa del HIS (estrangulador) — EMPI
 - ✅ **ESB, resiliencia y eventos (sección 7)** · Circuit breaker: con IAFAS-03 caída, tras 3 fallos responde PENDIENTE sin esperar — PENDIENTE en 7 ms, circuito ABIERTO
 - ✅ **ESB, resiliencia y eventos (sección 7)** · Archivo del LIS con formato cambiado → cola de errores y alerta (no falla en silencio) — Alerta de integración en ADP-LIS: versión de formato no soportada: V2 (se esperaba V1)
-- ✅ **ESB, resiliencia y eventos (sección 7)** · Orden de laboratorio: 202 y resultado por evento ResultadoValidado — Hemoglobina=15.4, Colesterol total=191.4
+- ✅ **ESB, resiliencia y eventos (sección 7)** · Orden de laboratorio: 202 y resultado por evento ResultadoValidado — Hemoglobina=14.3, Colesterol total=161.8
 - ✅ **ESB, resiliencia y eventos (sección 7)** · Sin stock suficiente → 409 al dispensar — MED-0008 (pide 99, hay 6)
 - ✅ **ESB, resiliencia y eventos (sección 7)** · Liquidación sin autorización previa → glosa de la aseguradora — S/ 72 glosado
 - ✅ **Historia clínica y auditoría (RF06, RF10)** · ABAC: médico sin relación asistencial → 403
@@ -58,8 +58,8 @@ Duración total: 161 s. Todo se ejecutó desde cero: datos, credenciales y certi
 
 | Ritmo | Consultas | p50 | p95 | p99 | Máximo | Errores |
 |---|---|---|---|---|---|---|
-| 120 pet/s | 3600 | 2.1 ms | 6.9 ms | 18.4 ms | 54.3 ms | 0 |
-| 249.9 pet/s | 3750 | 2.1 ms | 12.1 ms | 23.9 ms | 55.5 ms | 0 |
+| 120 pet/s | 3600 | 2 ms | 5.6 ms | 11.8 ms | 30.4 ms | 0 |
+| 249.9 pet/s | 3750 | 2.2 ms | 12.9 ms | 37.6 ms | 82 ms | 0 |
 
 ## Disponibilidad con falla inyectada
 
@@ -69,7 +69,7 @@ Detección: 0 s · recuperación: 0.8 s · segundos sin servicio: 0.75 · dispon
 ## Simulacro de desastre y restauración
 
 Respaldo → más operaciones → caída con pérdida total de datos → restauración verificada con SHA-256 → arranque y verificación.
-RTO 3.6 s · 8 de 8 citas anteriores al respaldo recuperadas · bitácora íntegra (838 registros) · restauración idéntica: sí.
+RTO 3.6 s · 8 de 8 citas anteriores al respaldo recuperadas · bitácora íntegra (861 registros) · restauración idéntica: sí.
 
 ## Certificación de contratos de proveedores
 
@@ -83,18 +83,18 @@ RTO 3.6 s · 8 de 8 citas anteriores al respaldo recuperadas · bitácora ínteg
 - ✅ IAFAS-02 · Afiliado de prueba: respuesta con todos los campos del contrato — VIGENTE GOLD
 - ✅ IAFAS-02 · Documento no afiliado → NO_AFILIADO (no un error)
 - ✅ IAFAS-02 · API key equivocada → 401 — HTTP 401
-- ✅ IAFAS-02 · Tiempo de respuesta dentro del timeout del ESB (4 s) — máximo 6 ms
+- ✅ IAFAS-02 · Tiempo de respuesta dentro del timeout del ESB (4 s) — máximo 4 ms
 - ✅ IAFAS-03 · Afiliado de prueba: respuesta con todos los campos del contrato — Estado=VIGENTE Plan=PLAN EMPRESARIAL Cobertura=0.85
 - ✅ IAFAS-03 · Tipos: porcentaje entre 0 y 1 y copago numérico
 - ✅ IAFAS-03 · Documento no afiliado → Estado NO_AFILIADO (no un error)
 - ✅ IAFAS-03 · WS-Security con clave equivocada → SOAP Fault FailedAuthentication
 - ✅ IAFAS-03 · Mensaje con marca de tiempo vencida (repetición) → rechazado
 - ✅ IAFAS-03 · Liquidación: con autorización se acepta y sin autorización se glosa — aceptados=1
-- ✅ IAFAS-03 · Tiempo de respuesta dentro del timeout del ESB (4 s) — máximo 2 ms
+- ✅ IAFAS-03 · Tiempo de respuesta dentro del timeout del ESB (4 s) — máximo 10 ms
 - ✅ IAFAS-04 · Afiliado de prueba: respuesta con todos los campos del contrato — NO_VIGENTE PLAN ESENCIAL
 - ✅ IAFAS-04 · Documento no afiliado → NO_AFILIADO (no un error)
 - ⚠️ IAFAS-04 · Sin credencial → debe rechazar — HALLAZGO: la API responde sin ninguna credencial; exigir API key o mTLS antes de producción
-- ✅ IAFAS-04 · Tiempo de respuesta dentro del timeout del ESB (4 s) — máximo 5 ms
+- ✅ IAFAS-04 · Tiempo de respuesta dentro del timeout del ESB (4 s) — máximo 7 ms
 - ✅ LIS · El archivo cumple el formato V1 y se convierte a Observation FHIR — 2 observaciones de la orden ORD-PRUEBA
 - ✅ LIS · Un archivo con el formato cambiado se rechaza con un motivo claro (no en silencio) — versión de formato no soportada: V2 (se esperaba V1)
 

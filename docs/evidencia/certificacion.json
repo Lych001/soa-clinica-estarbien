@@ -1,5 +1,5 @@
 {
-  "fecha": "2026-12-03T06:53:01.250Z",
+  "fecha": "2026-12-03T07:11:50.333Z",
   "resultados": [
     {
       "proveedor": "IAFAS-01",
@@ -65,7 +65,7 @@
       "proveedor": "IAFAS-02",
       "caso": "Tiempo de respuesta dentro del timeout del ESB (4 s)",
       "ok": true,
-      "detalle": "máximo 6 ms"
+      "detalle": "máximo 4 ms"
     },
     {
       "proveedor": "IAFAS-03",
@@ -107,7 +107,7 @@
       "proveedor": "IAFAS-03",
       "caso": "Tiempo de respuesta dentro del timeout del ESB (4 s)",
       "ok": true,
-      "detalle": "máximo 2 ms"
+      "detalle": "máximo 10 ms"
     },
     {
       "proveedor": "IAFAS-04",
@@ -131,7 +131,7 @@
       "proveedor": "IAFAS-04",
       "caso": "Tiempo de respuesta dentro del timeout del ESB (4 s)",
       "ok": true,
-      "detalle": "máximo 5 ms"
+      "detalle": "máximo 7 ms"
     },
     {
       "proveedor": "LIS",

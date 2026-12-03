@@ -140,7 +140,7 @@ El informe propone productos de nivel empresarial. Para que el prototipo corra e
 
 - `Dockerfile`: una sola imagen; cada Deployment la arranca con sus componentes.
 - `deploy/k8s/estarbien.yaml`: generado con `node scripts/generar-k8s.js` desde el mapa de componentes (no se edita a mano). Para instalarlo: `node scripts/preparar-secretos.js`, crea los secretos `soa-secretos`, `soa-pki` y `soa-tls` desde `.secretos/` y aplica el archivo (ver el job `kubernetes` del CI).
-- El gateway escala solo (HPA de 1 a 4 réplicas). Los servicios con datos quedan en una réplica porque en el prototipo guardan archivos; escalarán cuando su estado viva en PostgreSQL.
+- El gateway escala solo (HPA de 2 a 6 réplicas). Resultado en el CI: con 280 pet/s pasó de 2 a 6 réplicas sin errores, y el RNF01 medido dentro del clúster dio un p95 de 4,2 ms ([`docs/evidencia/KUBERNETES.md`](docs/evidencia/KUBERNETES.md)). Los servicios con datos quedan en una réplica porque en el prototipo guardan archivos; escalarán cuando su estado viva en PostgreSQL.
 
 ## Certificación de proveedores
 
@@ -163,14 +163,14 @@ Resultado de referencia (máquina de 2 núcleos, Node 22, 3 de diciembre de 2026
 
 | Medición | Objetivo | Resultado |
 |---|---|---|
-| RNF01: consultas a 120 peticiones/s durante 30 s (3 600) | p95 < 400 ms, sin errores | p50 1,5 ms · **p95 3,8 ms** · p99 7,9 ms · 0 errores |
+| RNF01: consultas a 120 peticiones/s durante 30 s (3 600) | p95 < 400 ms, sin errores | p50 2 ms · **p95 5,6 ms** · p99 11,8 ms · 0 errores |
 | RNF04: protocolo de todas las respuestas | TLS 1.3 | 100 % TLS 1.3; TLS 1.2 rechazado |
 | RNF05: respuestas con X-Correlation-ID | 100 % | 3 600 / 3 600 |
-| Reserva de extremo a extremo (23) | "en segundos" | p50 8,5 ms · p95 23,6 ms |
-| 250 peticiones/s | — | p95 10,2 ms, sin errores |
+| Reserva de extremo a extremo (23) | "en segundos" | p50 9,3 ms · p95 34 ms |
+| 250 peticiones/s | — | p95 12,9 ms, sin errores |
 | 400 peticiones/s | — | p95 19,7 ms; 922 respuestas **429** porque el gateway aplica la cuota de la aplicación (300/s) |
 
-La primera corrida encontró un cuello de botella real: con el uso, el p95 subía a unos 200 ms porque cada evento reescribía de forma síncrona el archivo completo de entregas del broker. Se corrigió agrupando las escrituras (`lib/almacen.js`) y el p95 bajó a 3,8 ms. Estos números son de una sola máquina con datos ficticios; el piloto en la nube debe repetir la medición con tráfico real.
+La primera corrida encontró un cuello de botella real: con el uso, el p95 subía a unos 200 ms porque cada evento reescribía de forma síncrona el archivo completo de entregas del broker. Se corrigió agrupando las escrituras (`lib/almacen.js`) y el p95 bajó a unos pocos milisegundos. Estos números son de una sola máquina con datos ficticios; el piloto en la nube debe repetir la medición con tráfico real.
 
 ---
 

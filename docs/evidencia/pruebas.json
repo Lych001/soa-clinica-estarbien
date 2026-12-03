@@ -1,5 +1,5 @@
 {
-  "fecha": "2026-12-03T06:52:14.114Z",
+  "fecha": "2026-12-03T07:11:03.069Z",
   "superadas": 32,
   "fallas": 0,
   "pruebas": [
@@ -109,7 +109,7 @@
       "grupo": "Reserva, agenda y cobertura (RF01–RF03)",
       "nombre": "Idempotency-Key: reintentar no duplica la cita",
       "ok": true,
-      "detalle": "misma cita 4a66c82b"
+      "detalle": "misma cita 9df1f1c4"
     },
     {
       "grupo": "Reserva, agenda y cobertura (RF01–RF03)",
@@ -157,7 +157,7 @@
       "grupo": "ESB, resiliencia y eventos (sección 7)",
       "nombre": "Orden de laboratorio: 202 y resultado por evento ResultadoValidado",
       "ok": true,
-      "detalle": "Hemoglobina=15.4, Colesterol total=191.4"
+      "detalle": "Hemoglobina=14.3, Colesterol total=161.8"
     },
     {
       "grupo": "ESB, resiliencia y eventos (sección 7)",
