@@ -48,13 +48,13 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const esp = [...new Set(medicos.map((m) => m.especialidad))];
   const docs = ['45871236', '40112233', '72554411', '09876543', '46678899'];
   // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator -- solo reparte la mezcla de consultas de la prueba de carga
+  const azar = (n) => Math.floor(Math.random() * n);
   const consultas = [
-    [70, () => `/api/v1/agenda/disponibilidad?especialidad=${esp[Math.floor(Math.random() * esp.length)]}&limite=10`],
+    [70, () => `/api/v1/agenda/disponibilidad?especialidad=${esp[azar(esp.length)]}&limite=10`],
     [20, () => '/api/v1/agenda/medicos'],
-    [10, () => `/api/v1/paciente-identidad/pacientes?documento=${docs[Math.floor(Math.random() * docs.length)]}`],
+    [10, () => `/api/v1/paciente-identidad/pacientes?documento=${docs[azar(docs.length)]}`],
   ];
-  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator -- idem
-  const elegir = () => { let r = Math.random() * 100; for (const [p, g] of consultas) { if ((r -= p) < 0) return g(); } return consultas[0][1](); };
+  const elegir = () => { let r = azar(100); for (const [p, g] of consultas) { if ((r -= p) < 0) return g(); } return consultas[0][1](); };
   for (let i = 0; i < 40; i++) await pedir('GET', elegir(), { token }); // calentamiento
   console.log(`  RNF01: ${RPS} peticiones/s durante ${SEG} s (${RPS * SEG} consultas)…`);
   const res = []; const pendientes = []; const t0 = Date.now(); let enviadas = 0;
