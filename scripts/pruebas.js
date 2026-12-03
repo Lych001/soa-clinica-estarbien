@@ -16,7 +16,16 @@ const admin = (t, m, r, b) => api(t, m, `/plataforma${r}`, b);
   console.log('\nPruebas del prototipo SOA · Clínica Estar Bien\n');
   const T = {};
   for (const u of ['admision01', 'medico01', 'medico02', 'farmacia01', 'convenios01', 'admin01', 'paciente01']) T[u] = await login(u);
-  const slots = async (n = 3, esp = 'MEDICINA_INTERNA') => (await api(T.admision01, 'GET', `/api/v1/agenda/disponibilidad?especialidad=${esp}&limite=${n}`)).body;
+  // Las pruebas se pueden repetir sin reiniciar: usan el primer día que todavía no tiene citas activas
+  // (si no, un segundo intento chocaría con la regla de una cita por paciente y especialidad al día)
+  const libres = (await api(T.admin01, 'GET', '/api/v1/agenda/disponibilidad?especialidad=MEDICINA_INTERNA&limite=5000')).body;
+  let DIA = null;
+  for (const d of [...new Set(libres.map((h) => h.inicio.slice(0, 10)))]) {
+    const citas = (await api(T.admin01, 'GET', `/api/v1/agenda/citas?fecha=${d}`)).body;
+    if (!citas.some((c) => ['RESERVADA', 'LLEGO', 'ATENDIDA'].includes(c.estado)) && libres.filter((h) => h.inicio.startsWith(d)).length >= 12) { DIA = d; break; }
+  }
+  if (!DIA) throw new Error('No quedan días libres en la agenda de prueba: ejecute npm run reiniciar');
+  const slots = async (n = 3, esp = 'MEDICINA_INTERNA') => (await api(T.admision01, 'GET', `/api/v1/agenda/disponibilidad?especialidad=${esp}&limite=${n}&fecha=${DIA}`)).body;
 
   console.log('Seguridad (sección 9)'); grupo = 'Seguridad (sección 9)'.trim();
   await prueba('Sin token → 401', async () => { const r = await api(null, 'GET', '/api/v1/agenda/medicos'); debe(r.status === 401, r.status); });

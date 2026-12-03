@@ -19,6 +19,7 @@ function servidorLegado(id, manejador) {
       if (req.url === '/salud') return responder(200, { estado: 'UP', sistema: meta.nombre });
       // Regla de la arquitectura hecha cumplir por mTLS: solo el ESB llega a los sistemas existentes
       // (excepción: el panel de control del simulador, que la consola usa por el gateway para provocar fallas en la demo)
+      // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- expresión anclada y sin cuantificadores anidados: no hay retroceso exponencial
       const control = /^\/(admin\/|estado)/.test(req.url) && identidadPar(req) === 'gateway';
       if (identidadPar(req) !== 'esb' && !control) return responder(403, { error: 'COMPONENTE_NO_AUTORIZADO', detalle: `${identidadPar(req)} no es el ESB` });
       await manejador(req, cuerpo, responder, new URL(req.url, 'http://x'));

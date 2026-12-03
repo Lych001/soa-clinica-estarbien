@@ -16,6 +16,7 @@ const RUTAS = {
 function wsse() {
   const { usuario, clave } = boveda().wsSecurity;
   const nonce = crypto.randomBytes(16), creado = new Date().toISOString();
+  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- el estándar OASIS WS-Security UsernameToken PasswordDigest define SHA-1; en producción se reemplaza por firma X.509 (sección 9.1)
   const digest = crypto.createHash('sha1').update(Buffer.concat([nonce, Buffer.from(creado), Buffer.from(clave)])).digest('base64');
   return `<soap:Header><wsse:Security xmlns:wsse="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd" xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd"><wsse:UsernameToken><wsse:Username>${usuario}</wsse:Username><wsse:Password Type="#PasswordDigest">${digest}</wsse:Password><wsse:Nonce>${nonce.toString('base64')}</wsse:Nonce><wsu:Created>${creado}</wsu:Created></wsse:UsernameToken></wsse:Security></soap:Header>`;
 }

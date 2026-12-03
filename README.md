@@ -34,7 +34,7 @@ En otra terminal, con la plataforma encendida:
 
 ```bash
 npm run demo            # recorre una atención completa por el API y muestra cada paso
-npm run pruebas         # 32 pruebas automáticas (TLS, mTLS, credenciales, idempotencia, 409, circuit breaker, DLQ, ABAC…); sobre datos limpios
+npm run pruebas         # 32 pruebas automáticas (TLS, mTLS, credenciales, idempotencia, 409, circuit breaker, DLQ, ABAC…)
 npm run carga           # prueba de carga por HTTPS: RNF01, RNF04, RNF05 y reserva de extremo a extremo
 npm run disponibilidad  # monitoreo sintético; con --caos mata un proceso y mide la recuperación automática (RNF02)
 npm run certificar      # kit de certificación de contratos de las aseguradoras y del LIS

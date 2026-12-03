@@ -26,6 +26,7 @@ function procesar(archivo) {
   const urgente = ord?.[5] === 'URGENTE';
   const obx = lineas.filter((l) => l[0] === 'EXA').map(([, codigo]) => {
     const a = ANALITOS[codigo] || { nombre: codigo, unidad: '', rango: '', min: 1, max: 2 };
+    // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator -- valores de laboratorio simulados, no es un uso de seguridad
     let valor = +(a.min + Math.random() * (a.max - a.min)).toFixed(a.max < 5 ? 2 : 1);
     if (urgente && codigo === '2345-7') valor = 412; // valor crítico para demostrar el escalamiento
     const [lo, hi] = a.rango.includes('-') ? a.rango.split('-').map(Number) : [null, Number(a.rango.replace('<', ''))];

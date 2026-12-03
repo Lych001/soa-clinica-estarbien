@@ -11,6 +11,7 @@ const { validarToken } = require('../../lib/servicio');
 
 const PUBLICABLES = Object.entries(COMPONENTES).filter(([, c]) => ['tarea', 'entidad', 'utilidad', 'procesos'].includes(c.capa)).map(([id]) => id);
 const WEB = path.join(RAIZ, 'web');
+const ARCHIVOS_WEB = new Set(fs.readdirSync(WEB)); // lista blanca fija al arrancar
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const cubetas = {}; const log = [];
 
@@ -47,8 +48,10 @@ async function manejador(req, res) {
     let cuerpo = ''; for await (const t of req) { cuerpo += t; if (cuerpo.length > 512 * 1024) { status = problema(res, 413, 'CUERPO_GRANDE', 'Mensaje demasiado grande', cid); return; } }
     // ---- Consola web ----
     if (req.method === 'GET' && (u.pathname === '/' || u.pathname.startsWith('/web/'))) {
-      const f = path.join(WEB, u.pathname === '/' ? 'index.html' : path.normalize(u.pathname.slice(5)).replace(/^(\.\.[/\\])+/, ''));
-      if (!f.startsWith(WEB) || !fs.existsSync(f)) { status = problema(res, 404, 'NO_EXISTE', 'Archivo no encontrado', cid); return; }
+      // Solo archivos de la carpeta web/ y solo de una lista conocida: nada que venga en la URL arma una ruta del disco
+      const nombre = u.pathname === '/' ? 'index.html' : u.pathname.slice(5);
+      const f = ARCHIVOS_WEB.has(nombre) ? path.join(WEB, nombre) : null;
+      if (!f) { status = problema(res, 404, 'NO_EXISTE', 'Archivo no encontrado', cid); return; }
       res.writeHead(200, { 'content-type': TIPOS[path.extname(f)] || 'application/octet-stream', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:" });
       res.end(fs.readFileSync(f)); return;
     }

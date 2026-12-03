@@ -22,6 +22,7 @@ function verificarWsse(env) {
   if (!t) return false;
   const { usuario, clave } = boveda().wsSecurity;
   const pass = typeof t.Password === 'object' ? t.Password['#text'] : t.Password;
+  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- el estándar OASIS WS-Security UsernameToken PasswordDigest define SHA-1; en producción se reemplaza por firma X.509 (sección 9.1)
   const digest = crypto.createHash('sha1').update(Buffer.concat([Buffer.from(t.Nonce?.['#text'] || t.Nonce, 'base64'), Buffer.from(t.Created), Buffer.from(clave)])).digest('base64');
   const fresco = Math.abs(Date.now() - Date.parse(t.Created)) < 300000;
   return t.Username === usuario && pass === digest && fresco;
