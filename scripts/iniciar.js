@@ -15,15 +15,21 @@ const hijos = {};
 const orden = ['legados', 'plataforma', 'servicios-entidad', 'servicios-tarea-utilidad'];
 const PIDS = path.join(DATOS, 'pids.json');
 let saliendo = false;
+const fallosRapidos = {};
 // Supervisor (lo que en producción hace Kubernetes con restartPolicy y las sondas de vida):
 // si un proceso muere sin que se haya pedido detener la plataforma, se vuelve a levantar.
 function lanzar(g) {
   const h = spawn(process.execPath, [path.join(__dirname, 'grupo.js'), ...GRUPOS[g]], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
   const pref = `\x1b[${COLORES[g]}m${g.padEnd(24)}\x1b[0m`;
   for (const flujo of [h.stdout, h.stderr]) flujo.on('data', (d) => String(d).trimEnd().split('\n').forEach((l) => console.log(`${pref} ${l}`)));
+  const inicio = Date.now();
   h.on('exit', (c, senal) => {
     console.log(`${pref} terminó (${senal || `código ${c}`})`);
-    if (!saliendo) { console.log(`${pref} \x1b[33msupervisor: reiniciando el proceso\x1b[0m`); setTimeout(() => lanzar(g), 500); }
+    if (saliendo) return;
+    // Si muere apenas arranca varias veces seguidas, reiniciarlo no sirve (p. ej., un puerto ocupado): se detiene y avisa
+    fallosRapidos[g] = Date.now() - inicio < 10000 ? (fallosRapidos[g] || 0) + 1 : 0;
+    if (fallosRapidos[g] >= 3) { console.log(`${pref} \x1b[31msupervisor: el proceso falla al arrancar; no se reinicia más. Revise el error de arriba.\x1b[0m`); return; }
+    console.log(`${pref} \x1b[33msupervisor: reiniciando el proceso\x1b[0m`); setTimeout(() => lanzar(g), 500);
   });
   hijos[g] = h;
   fs.mkdirSync(DATOS, { recursive: true });
@@ -54,7 +60,10 @@ function banner() {
   Detener: Ctrl+C\n`);
 }
 // PKI interna (CA + un certificado por componente) antes de levantar nada: todo lo interno va por mTLS
-require('../lib/pki').asegurarPKI().then(() => { arrancar(); programarRespaldos(); setTimeout(banner, 4500); });
+// Si ya hay una plataforma corriendo (otra terminal), no se levanta una segunda: los puertos chocarían
+const sonda = require('net').connect({ host: '127.0.0.1', port: 8080 });
+sonda.on('connect', () => { sonda.destroy(); console.error('\n  Ya hay una plataforma corriendo (el puerto 8080 está ocupado). Úsala, o deténla con Ctrl+C en su terminal antes de iniciar otra.\n'); process.exit(1); });
+sonda.on('error', () => require('../lib/pki').asegurarPKI().then(() => { arrancar(); programarRespaldos(); setTimeout(banner, 4500); }));
 
 const salir = () => { saliendo = true; Object.values(hijos).forEach((h) => h.kill()); fs.rmSync(PIDS, { force: true }); process.exit(0); };
 process.on('SIGINT', salir); process.on('SIGTERM', salir);
