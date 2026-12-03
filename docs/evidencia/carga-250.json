@@ -1,5 +1,5 @@
 {
-  "fecha": "2026-12-03T06:19:09.390Z",
+  "fecha": "2026-12-03T06:53:01.019Z",
   "equipo": "Intel(R) Xeon(R) Processor @ 2.30GHz · 2 núcleos · Node v22.23.5",
   "rnf01": {
     "objetivo": "p95 < 400 ms a 120 peticiones/s",
@@ -12,10 +12,10 @@
     "porEstado": {
       "200": 3750
     },
-    "p50": 2.4,
-    "p95": 15.9,
-    "p99": 67.6,
-    "max": 145.7,
+    "p50": 2.1,
+    "p95": 12.1,
+    "p99": 23.9,
+    "max": 55.5,
     "conCorrelationId": 3750,
     "protocolos": [
       "TLSv1.3"
@@ -26,9 +26,9 @@
     "reservas": 5,
     "exitosas": 5,
     "errores": 0,
-    "p50": 7.5,
-    "p95": 25.4,
-    "max": 25.4,
+    "p50": 7.6,
+    "p95": 30.4,
+    "max": 30.4,
     "rechazos": [],
     "pasos": [
       "SVC-PacienteIdentidad: identificar",

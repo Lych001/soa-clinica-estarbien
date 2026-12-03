@@ -1,11 +1,12 @@
 {
-  "fecha": "2026-12-03T06:20:09.867Z",
+  "fecha": "2026-12-03T06:54:01.460Z",
   "segundos": 60,
-  "muestras": 60,
-  "disponibilidadNegocio": 98.33,
-  "disponibilidadComponentes": 99.48,
+  "muestras": 90,
+  "disponibilidadNegocio": 98.75,
+  "disponibilidadComponentes": 99.61,
   "fallaInyectada": "servicios-entidad",
   "deteccionSeg": 0,
-  "recuperacionSeg": null,
-  "segundosSinServicio": 1
+  "recuperacionSeg": 0.8,
+  "segundosSinServicio": 0.75,
+  "caidasPorMesToleradas": 16200
 }

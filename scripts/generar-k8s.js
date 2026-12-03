@@ -44,7 +44,8 @@ for (const [nombre, comps] of Object.entries(DESPLIEGUES)) {
           containers: [{ name: nombre, image: IMAGEN, imagePullPolicy: 'IfNotPresent', args: comps, ports: puertos,
             env: [{ name: 'SOA_DNS', value: 'si' }, { name: 'SOA_ESCUCHAR', value: '0.0.0.0' }, { name: 'SOA_DEMO', value: 'no' }],
             securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ['ALL'] } },
-            resources: esGateway ? { requests: { cpu: '250m', memory: '96Mi' }, limits: { cpu: '1', memory: '256Mi' } } : { requests: { cpu: '100m', memory: '128Mi' }, limits: { cpu: '1', memory: '512Mi' } },
+            // Solicitudes chicas para que quepa en un nodo de 2 núcleos (el runner del CI); el HPA mide el uso contra la solicitud del gateway
+            resources: esGateway ? { requests: { cpu: '100m', memory: '96Mi' }, limits: { cpu: '1', memory: '256Mi' } } : { requests: { cpu: '50m', memory: '128Mi' }, limits: { cpu: '1', memory: '512Mi' } },
             readinessProbe: esGateway ? { httpGet: { path: '/auth/modo', port: 8080 }, periodSeconds: 3 } : sondaTcp,
             livenessProbe: { ...sondaTcp, initialDelaySeconds: 15, periodSeconds: 10 },
             volumeMounts: montajes }],
@@ -81,7 +82,7 @@ const trabajoCarga = (nombre, rps, segundos) => ({ apiVersion: 'batch/v1', kind:
     containers: [{ name: 'carga', image: IMAGEN, imagePullPolicy: 'IfNotPresent', command: ['node', 'scripts/carga.js', '--rps', String(rps), '--segundos', String(segundos), '--reservas', '20'],
       env: [{ name: 'CARGA_HOST', value: 'gateway' }],
       securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ['ALL'] } },
-      resources: { requests: { cpu: '250m', memory: '128Mi' }, limits: { cpu: '1', memory: '256Mi' } },
+      resources: { requests: { cpu: '50m', memory: '128Mi' }, limits: { cpu: '1', memory: '256Mi' } },
       volumeMounts: [{ name: 'secretos', mountPath: '/app/.secretos', readOnly: true }, { name: 'datos', mountPath: '/app/datos' }] }],
     volumes: [{ name: 'secretos', projected: { sources: [{ secret: { name: 'soa-secretos', items: [{ key: 'boveda.json', path: 'boveda.json' }, { key: 'usuarios.json', path: 'usuarios.json' }] } },
       { secret: { name: 'soa-tls', items: [{ key: 'gateway.crt', path: 'tls/gateway.crt' }] } }] } }, { name: 'datos', emptyDir: {} }] } } } });

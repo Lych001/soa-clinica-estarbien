@@ -1,5 +1,5 @@
 {
-  "fecha": "2026-12-03T06:18:22.488Z",
+  "fecha": "2026-12-03T06:52:14.114Z",
   "superadas": 32,
   "fallas": 0,
   "pruebas": [
@@ -109,7 +109,7 @@
       "grupo": "Reserva, agenda y cobertura (RF01–RF03)",
       "nombre": "Idempotency-Key: reintentar no duplica la cita",
       "ok": true,
-      "detalle": "misma cita fd2a10e7"
+      "detalle": "misma cita 4a66c82b"
     },
     {
       "grupo": "Reserva, agenda y cobertura (RF01–RF03)",
@@ -145,7 +145,7 @@
       "grupo": "ESB, resiliencia y eventos (sección 7)",
       "nombre": "Circuit breaker: con IAFAS-03 caída, tras 3 fallos responde PENDIENTE sin esperar",
       "ok": true,
-      "detalle": "PENDIENTE en 8 ms, circuito ABIERTO"
+      "detalle": "PENDIENTE en 7 ms, circuito ABIERTO"
     },
     {
       "grupo": "ESB, resiliencia y eventos (sección 7)",
@@ -157,7 +157,7 @@
       "grupo": "ESB, resiliencia y eventos (sección 7)",
       "nombre": "Orden de laboratorio: 202 y resultado por evento ResultadoValidado",
       "ok": true,
-      "detalle": "Hemoglobina=15.3, Colesterol total=194.2"
+      "detalle": "Hemoglobina=15.4, Colesterol total=191.4"
     },
     {
       "grupo": "ESB, resiliencia y eventos (sección 7)",

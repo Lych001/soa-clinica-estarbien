@@ -28,6 +28,7 @@ jobs:
         run: |
           pipx install semgrep
           semgrep scan --config p/javascript --config p/nodejsscan --exclude node_modules --metrics off --text --output semgrep.txt || true
+          cat semgrep.txt
           echo '## Semgrep (SAST)' >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"; tail -n 40 semgrep.txt >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
@@ -96,7 +97,7 @@ jobs:
           sleep 20
           node -e "const y=require('fs').readFileSync('deploy/k8s/pruebas-carga.yaml','utf8').split('\n---\n').slice(1);require('fs').writeFileSync('job1.json',y[0]);require('fs').writeFileSync('job2.json',y[1])"
           kubectl apply -f job1.json
-          kubectl -n estarbien wait --for=condition=complete job/carga-rnf01 --timeout=240s || true
+          kubectl -n estarbien wait --for=condition=complete job/carga-rnf01 --timeout=240s || (kubectl -n estarbien describe job carga-rnf01; kubectl -n estarbien get pods -o wide; kubectl -n estarbien describe pods -l app=prueba-carga | tail -30; kubectl describe node | grep -A12 'Allocated resources')
           kubectl -n estarbien logs job/carga-rnf01 | tee carga-k8s.txt
       - name: Autoescalado del gateway bajo carga sostenida
         run: |
@@ -119,6 +120,7 @@ jobs:
             echo '### Autoescalado del gateway'; echo '```'; cat hpa.txt 2>/dev/null; echo '```'
             echo '### NetworkPolicy (servicio de entidad → HIS)'; echo '```'; cat np.txt 2>/dev/null; echo '```'
           } | tee kubernetes.md >> "$GITHUB_STEP_SUMMARY"
+          cat kubernetes.md
           kubectl -n estarbien logs deploy/plataforma --tail=60 > logs-plataforma.txt 2>&1 || true
       - uses: actions/upload-artifact@v4
         if: always()
