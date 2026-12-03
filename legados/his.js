@@ -7,13 +7,14 @@ const { DATOS } = require('../lib/config');
 const NS = 'http://his.estarbien.local/v2016';
 const ARCH = path.join(DATOS, 'legados', 'his', 'tablas.json');
 fs.mkdirSync(path.dirname(ARCH), { recursive: true });
+// Datos de prueba deliberadamente ficticios ("Paciente Demo Prueba Uno"…): ningún nombre, teléfono ni correo es de una persona real
 const tablas = fs.existsSync(ARCH) ? JSON.parse(fs.readFileSync(ARCH, 'utf8')) : {
   PACIENTE: [
-    { NRO_HC: 'HC-000812', TIPO_DOC: '1', NRO_DOC: '45871236', APE_PAT: 'QUISPE', APE_MAT: 'ROJAS', NOMBRES: 'MARIA ELENA', FEC_NAC: '12/03/1988', SEXO: 'F', TELEF: '987654321', EMAIL: 'maria.quispe@correo.pe', SEDE: '01' },
-    { NRO_HC: 'HC-001455', TIPO_DOC: '1', NRO_DOC: '40112233', APE_PAT: 'RAMOS', APE_MAT: 'DIAZ', NOMBRES: 'JUAN CARLOS', FEC_NAC: '05/07/1975', SEXO: 'M', TELEF: '912345678', EMAIL: 'jramos@correo.pe', SEDE: '02' },
-    { NRO_HC: 'HC-002031', TIPO_DOC: '1', NRO_DOC: '72554411', APE_PAT: 'FLORES', APE_MAT: 'CHAVEZ', NOMBRES: 'LUCIA', FEC_NAC: '23/11/1995', SEXO: 'F', TELEF: '934567812', EMAIL: '', SEDE: '03' },
-    { NRO_HC: 'HC-000377', TIPO_DOC: '1', NRO_DOC: '09876543', APE_PAT: 'MENDOZA', APE_MAT: 'SOTO', NOMBRES: 'PEDRO', FEC_NAC: '30/01/1962', SEXO: 'M', TELEF: '945612378', EMAIL: 'pmendoza@correo.pe', SEDE: '01' },
-    { NRO_HC: 'HC-002290', TIPO_DOC: '1', NRO_DOC: '46678899', APE_PAT: 'CASTRO', APE_MAT: 'LEON', NOMBRES: 'ROSA', FEC_NAC: '14/09/1990', SEXO: 'F', TELEF: '956781234', EMAIL: 'rcastro@correo.pe', SEDE: '02' },
+    { NRO_HC: 'HC-000812', TIPO_DOC: '1', NRO_DOC: '45871236', APE_PAT: 'PRUEBA', APE_MAT: 'UNO', NOMBRES: 'PACIENTE DEMO', FEC_NAC: '12/03/1988', SEXO: 'F', TELEF: '000000001', EMAIL: 'paciente1@ejemplo.test', SEDE: '01' },
+    { NRO_HC: 'HC-001455', TIPO_DOC: '1', NRO_DOC: '40112233', APE_PAT: 'PRUEBA', APE_MAT: 'DOS', NOMBRES: 'PACIENTE DEMO', FEC_NAC: '05/07/1975', SEXO: 'M', TELEF: '000000002', EMAIL: 'paciente2@ejemplo.test', SEDE: '02' },
+    { NRO_HC: 'HC-002031', TIPO_DOC: '1', NRO_DOC: '72554411', APE_PAT: 'PRUEBA', APE_MAT: 'TRES', NOMBRES: 'PACIENTE DEMO', FEC_NAC: '23/11/1995', SEXO: 'F', TELEF: '000000003', EMAIL: 'paciente3@ejemplo.test', SEDE: '03' },
+    { NRO_HC: 'HC-000377', TIPO_DOC: '1', NRO_DOC: '09876543', APE_PAT: 'PRUEBA', APE_MAT: 'CUATRO', NOMBRES: 'PACIENTE DEMO', FEC_NAC: '30/01/1962', SEXO: 'M', TELEF: '000000004', EMAIL: 'paciente4@ejemplo.test', SEDE: '01' },
+    { NRO_HC: 'HC-002290', TIPO_DOC: '1', NRO_DOC: '46678899', APE_PAT: 'PRUEBA', APE_MAT: 'CINCO', NOMBRES: 'PACIENTE DEMO', FEC_NAC: '14/09/1990', SEXO: 'F', TELEF: '000000005', EMAIL: 'paciente5@ejemplo.test', SEDE: '02' },
   ],
   ATENCION: [],
 };

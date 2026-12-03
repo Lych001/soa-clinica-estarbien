@@ -23,8 +23,8 @@ function crear(datos, origen) {
 
 // Semilla: un duplicado real del portal de citas (DNI mal digitado), como los que hoy existen
 if (!A.contar('pacientes')) {
-  crear({ numeroDocumento: '45871263', nombres: 'Maria', apellidos: 'Quispe Rojas', fechaNacimiento: '1988-03-12', sexo: 'female', telefono: '987654321' }, 'PORTAL_CITAS');
-  crear({ numeroDocumento: '40112233', nombres: 'Juan Carlos', apellidos: 'Ramos Diaz', fechaNacimiento: '1975-07-05', sexo: 'male', correo: 'jramos@correo.pe', identificadoresLegados: { hisNroHc: 'HC-001455' } }, 'HIS');
+  crear({ numeroDocumento: '45871263', nombres: 'Paciente Demo', apellidos: 'Prueba Uno', fechaNacimiento: '1988-03-12', sexo: 'female', telefono: '000000001' }, 'PORTAL_CITAS');
+  crear({ numeroDocumento: '40112233', nombres: 'Paciente Demo', apellidos: 'Prueba Dos', fechaNacimiento: '1975-07-05', sexo: 'male', correo: 'paciente2@ejemplo.test', identificadoresLegados: { hisNroHc: 'HC-001455' } }, 'HIS');
 }
 
 s.ruta('GET', '/pacientes', { alcances: ['pacientes:read'], resumen: 'Busca por documento en el índice maestro (RF01)', rf: 'RF01' }, async (ctx) => {

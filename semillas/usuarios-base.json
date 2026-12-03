@@ -1,7 +1,7 @@
 [
   {
     "usuario": "paciente01",
-    "nombre": "María Quispe Rojas",
+    "nombre": "Paciente Demo Prueba Uno",
     "rol": "paciente",
     "sede": "MORRO_SOLAR",
     "mfa": false,
