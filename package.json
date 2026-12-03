@@ -10,7 +10,10 @@
     "pruebas": "node scripts/pruebas.js",
     "limpiar": "node scripts/limpiar.js",
     "carga": "node scripts/carga.js",
-    "start:produccion": "node scripts/iniciar.js --produccion"
+    "start:produccion": "node scripts/iniciar.js --produccion",
+    "disponibilidad": "node scripts/disponibilidad.js",
+    "simulacro": "node scripts/simulacro.js",
+    "respaldo": "node -e \"console.log(require('./lib/respaldo').crearRespaldo('manual'))\""
   },
   "engines": {
     "node": ">=20"
