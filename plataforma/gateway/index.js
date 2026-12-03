@@ -2,6 +2,7 @@
 // Valida el JWT, aplica cuotas por usuario (token bucket), enruta por versión (/api/v1), agrega X-Correlation-ID
 // y sirve la consola web. Los servicios internos, el ESB y los sistemas existentes no se exponen directamente.
 const http = require('http');
+const https = require('https');
 const fs = require('fs'); const path = require('path');
 const crypto = require('crypto');
 const { COMPONENTES, url, RAIZ } = require('../../lib/config');
@@ -12,9 +13,11 @@ const WEB = path.join(RAIZ, 'web');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const cubetas = {}; const log = [];
 
-function cuota(clave) { // 20 peticiones/s sostenidas, ráfagas de hasta 60
-  const ahora = Date.now(); const c = cubetas[clave] ||= { fichas: 60, t: ahora };
-  c.fichas = Math.min(60, c.fichas + ((ahora - c.t) / 1000) * 20); c.t = ahora;
+// Cuotas (token bucket): usuario final 20 peticiones/s con ráfagas de 60; aplicación cliente (p. ej. el portal) 300/s con ráfagas de 600
+function cuota(clave, aplicacion) {
+  const tasa = aplicacion ? 300 : 20, rafaga = aplicacion ? 600 : 60;
+  const ahora = Date.now(); const c = cubetas[clave] ||= { fichas: rafaga, t: ahora };
+  c.fichas = Math.min(rafaga, c.fichas + ((ahora - c.t) / 1000) * tasa); c.t = ahora;
   if (c.fichas < 1) return false; c.fichas -= 1; return true;
 }
 
@@ -34,9 +37,10 @@ const problema = (res, status, codigo, titulo, cid) => {
   return status;
 };
 
-const srv = http.createServer(async (req, res) => {
+async function manejador(req, res) {
   const inicio = Date.now(); const cid = req.headers['x-correlation-id'] || crypto.randomUUID();
   const u = new URL(req.url, 'http://x'); let status = 200; let usuario = '-';
+  if (req.socket.encrypted) res.setHeader('strict-transport-security', 'max-age=31536000');
   res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('x-frame-options', 'DENY'); res.setHeader('referrer-policy', 'no-referrer');
   try {
     let cuerpo = ''; for await (const t of req) { cuerpo += t; if (cuerpo.length > 512 * 1024) { status = problema(res, 413, 'CUERPO_GRANDE', 'Mensaje demasiado grande', cid); return; } }
@@ -49,6 +53,7 @@ const srv = http.createServer(async (req, res) => {
     }
     // ---- Autenticación (hacia el IAM) ----
     if (u.pathname === '/auth/token' && req.method === 'POST') { status = await reenviar(req, res, `${url('iam')}/token`, cid, cuerpo); return; }
+    if (u.pathname === '/auth/modo') { status = await reenviar(req, res, `${url('iam')}/modo`, cid); return; }
     if (u.pathname === '/auth/usuarios') { status = await reenviar(req, res, `${url('iam')}/usuarios`, cid); return; }
     const otp = u.pathname.match(/^\/auth\/otp\/([\w.-]+)$/);
     if (otp) { status = await reenviar(req, res, `${url('iam')}/demo/otp/${otp[1]}`, cid); return; }
@@ -66,7 +71,7 @@ const srv = http.createServer(async (req, res) => {
       const auth = req.headers.authorization || '';
       if (!auth.startsWith('Bearer ')) { status = problema(res, 401, 'SIN_TOKEN', 'Inicie sesión: se requiere token Bearer', cid); return; }
       try { token = await validarToken(auth.slice(7)); usuario = token.sub; } catch (e) { status = problema(res, 401, 'TOKEN_INVALIDO', `Token inválido: ${e.message}`, cid); return; }
-      if (!cuota(token.sub)) { status = problema(res, 429, 'CUOTA_EXCEDIDA', 'Demasiadas peticiones; intente en un momento', cid); return; }
+      if (!cuota(token.sub, token.tipo === 'servicio')) { status = problema(res, 429, 'CUOTA_EXCEDIDA', 'Demasiadas peticiones; intente en un momento', cid); return; }
     }
     if (m) {
       if (!PUBLICABLES.includes(m[2])) { status = problema(res, 404, 'SERVICIO_NO_PUBLICADO', `El servicio ${m[2]} no está publicado en el gateway`, cid); return; }
@@ -90,6 +95,26 @@ const srv = http.createServer(async (req, res) => {
       log.push({ hora: new Date().toISOString(), metodo: req.method, ruta: u.pathname, status, ms: Date.now() - inicio, usuario, cid }); if (log.length > 500) log.shift();
     }
   }
-});
+}
 
-module.exports = { meta: COMPONENTES.gateway, iniciar: () => new Promise((ok) => srv.listen(COMPONENTES.gateway.puerto, '127.0.0.1', () => { console.log(`[gateway] API Gateway y consola en ${url('gateway')}`); ok(srv); })) };
+// TLS en el borde: certificado autofirmado generado en el primer arranque (en producción, uno emitido por una CA).
+async function certificado() {
+  const dir = path.join(RAIZ, '.secretos', 'tls');
+  const k = path.join(dir, 'gateway.key'), c = path.join(dir, 'gateway.crt');
+  if (!fs.existsSync(c)) {
+    const r = await require('selfsigned').generate([{ name: 'commonName', value: 'localhost' }], { days: 365, keySize: 2048,
+      extensions: [{ name: 'subjectAltName', altNames: [{ type: 2, value: 'localhost' }, { type: 7, ip: '127.0.0.1' }] }] });
+    fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(k, r.private, { mode: 0o600 }); fs.writeFileSync(c, r.cert);
+  }
+  return { key: fs.readFileSync(k), cert: fs.readFileSync(c) };
+}
+const PUERTO_TLS = Number(process.env.PUERTO_TLS || 8443);
+async function iniciar() {
+  const plano = http.createServer(manejador);
+  await new Promise((ok) => plano.listen(COMPONENTES.gateway.puerto, '127.0.0.1', ok));
+  const seguro = https.createServer({ ...(await certificado()), minVersion: 'TLSv1.3' }, manejador); // solo TLS 1.3
+  await new Promise((ok) => seguro.listen(PUERTO_TLS, '127.0.0.1', ok));
+  console.log(`[gateway] API Gateway y consola en ${url('gateway')} y https://127.0.0.1:${PUERTO_TLS} (TLS 1.3)`);
+  return plano;
+}
+module.exports = { meta: COMPONENTES.gateway, iniciar, PUERTO_TLS };

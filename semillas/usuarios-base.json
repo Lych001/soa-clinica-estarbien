@@ -1,0 +1,59 @@
+[
+  {
+    "usuario": "paciente01",
+    "nombre": "María Quispe Rojas",
+    "rol": "paciente",
+    "sede": "MORRO_SOLAR",
+    "mfa": false,
+    "documento": "45871236"
+  },
+  {
+    "usuario": "admision01",
+    "nombre": "Rosa Huamán (Admisión)",
+    "rol": "admision",
+    "sede": "MORRO_SOLAR",
+    "mfa": false
+  },
+  {
+    "usuario": "medico01",
+    "nombre": "Dr. Carlos Paredes (Medicina interna)",
+    "rol": "medico",
+    "sede": "MORRO_SOLAR",
+    "mfa": true
+  },
+  {
+    "usuario": "medico02",
+    "nombre": "Dra. Lucía Vega (Dermatología)",
+    "rol": "medico",
+    "sede": "LOS_OLIVOS",
+    "mfa": true
+  },
+  {
+    "usuario": "tecnologo01",
+    "nombre": "Jorge Salas (Laboratorio)",
+    "rol": "tecnologo",
+    "sede": "MORRO_SOLAR",
+    "mfa": false
+  },
+  {
+    "usuario": "farmacia01",
+    "nombre": "Ana Torres (Farmacia)",
+    "rol": "farmacia",
+    "sede": "MORRO_SOLAR",
+    "mfa": false
+  },
+  {
+    "usuario": "convenios01",
+    "nombre": "Pedro Ríos (Convenios)",
+    "rol": "convenios",
+    "sede": "MORRO_SOLAR",
+    "mfa": true
+  },
+  {
+    "usuario": "admin01",
+    "nombre": "Administrador de TI",
+    "rol": "admin",
+    "sede": "MORRO_SOLAR",
+    "mfa": true
+  }
+]

@@ -36,6 +36,7 @@ s.ruta('GET', '/verificacion', { alcances: ['auditoria:read'], resumen: 'Verific
 
 // SOLO DEMOSTRACIÓN: altera un registro en disco para mostrar que la verificación lo detecta
 s.ruta('POST', '/demo/alterar', { alcances: ['plataforma:admin'], resumen: 'Simula una alteración maliciosa (demo)' }, () => {
+  if (process.env.SOA_DEMO === 'no') s.problema(404, 'MODO_PRODUCCION', 'Endpoint de demostración deshabilitado');
   const ruta = A.rutaAnexos('bitacora');
   const lineas = fs.readFileSync(ruta, 'utf8').trim().split('\n');
   if (lineas.length < 2) s.problema(422, 'POCOS', 'Se necesitan al menos 2 registros');

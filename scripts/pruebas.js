@@ -21,7 +21,7 @@ const admin = (t, m, r, b) => api(t, m, `/plataforma${r}`, b);
   console.log('Seguridad (sección 9)');
   await prueba('Sin token → 401', async () => { const r = await api(null, 'GET', '/api/v1/agenda/medicos'); debe(r.status === 401, r.status); });
   await prueba('MFA obligatorio para roles clínicos', async () => {
-    const r = await fetch(`${url('gateway')}/auth/token`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ grant_type: 'password', username: 'medico01', password: 'Estarbien2026' }) });
+    const r = await fetch(`${url('gateway')}/auth/token`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ grant_type: 'password', username: 'medico01', password: require('../lib/credenciales').clavesDemo().medico01 }) });
     const j = await r.json(); debe(r.status === 401 && j.codigo === 'MFA_REQUERIDO', j.codigo); return j.title;
   });
   await prueba('Bloqueo tras 5 intentos fallidos → 429', async () => {
@@ -34,6 +34,27 @@ const admin = (t, m, r, b) => api(t, m, `/plataforma${r}`, b);
   await prueba('Versión inexistente → 404 en el gateway', async () => { const r = await api(T.admin01, 'GET', '/api/v2/agenda/medicos'); debe(r.status === 404, r.status); });
   await prueba('La entrega de eventos no se expone afuera → 403', async () => { const r = await api(T.admin01, 'POST', '/api/v1/resultado/eventos', {}); debe(r.status === 403, r.status); });
   await prueba('Un paciente no puede reservar para otra persona → 403', async () => { const h = (await slots(1))[0]; const r = await api(T.paciente01, 'POST', '/api/v1/reserva-cita/reservas', { documento: '72554411', medicoId: h.medicoId, inicio: h.inicio, version: h.version }); debe(r.status === 403, r.status); });
+  await prueba('TLS: el gateway rechaza TLS 1.2 y acepta solo TLS 1.3 (RNF04)', async () => {
+    const tls = require('tls'); const ca = require('fs').readFileSync(require('path').join(__dirname, '..', '.secretos', 'tls', 'gateway.crt'));
+    const conectar = (v) => new Promise((ok) => { const c = tls.connect({ host: '127.0.0.1', port: 8443, ca, servername: 'localhost', minVersion: v, maxVersion: v }, () => { ok(c.getProtocol()); c.end(); }); c.on('error', () => ok('rechazado')); });
+    const [v12, v13] = [await conectar('TLSv1.2'), await conectar('TLSv1.3')];
+    debe(v12 === 'rechazado' && v13 === 'TLSv1.3', `${v12} / ${v13}`); return 'TLS 1.2 rechazado · TLS 1.3 aceptado';
+  });
+  await prueba('HTTPS: el gateway envía HSTS y cabeceras de seguridad', async () => {
+    const r = await new Promise((ok) => require('https').get({ host: '127.0.0.1', port: 8443, path: '/', ca: require('fs').readFileSync(require('path').join(__dirname, '..', '.secretos', 'tls', 'gateway.crt')), servername: 'localhost' }, (x) => { x.resume(); ok(x.headers); }));
+    debe(r['strict-transport-security'] && r['x-frame-options'] === 'DENY' && r['content-security-policy'], JSON.stringify(r)); return r['strict-transport-security'];
+  });
+  await prueba('Sin credenciales compartidas: cada usuario tiene contraseña propia y aleatoria', async () => {
+    const c = require('../lib/credenciales').clavesDemo(); const v = Object.values(c);
+    debe(new Set(v).size === v.length && v.every((x) => x.length >= 14), 'claves repetidas o cortas');
+    const r = await fetch(`${url('gateway')}/auth/token`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ grant_type: 'password', username: 'farmacia01', password: c.admision01 }) });
+    debe(r.status === 401, r.status); return `${v.length} usuarios, la clave de uno no abre la cuenta de otro`;
+  });
+  await prueba('Cada cliente OAuth tiene su secreto: el del portal no sirve para suplantar al ESB', async () => {
+    const { secretoCliente } = require('../lib/credenciales');
+    const r = await fetch(`${url('gateway')}/auth/token`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ grant_type: 'client_credentials', client_id: 'esb', client_secret: secretoCliente('portal-citas') }) });
+    debe(r.status === 401, r.status);
+  });
   await prueba('WS-Security: la aseguradora rechaza un UsernameToken inválido', async () => {
     const env = `<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Header><wsse:Security xmlns:wsse="x"><wsse:UsernameToken><wsse:Username>ESTARBIEN_ESB</wsse:Username><wsse:Password>falso</wsse:Password><wsse:Nonce>AAAA</wsse:Nonce><wsu:Created xmlns:wsu="y">${new Date().toISOString()}</wsu:Created></wsse:UsernameToken></wsse:Security></soap:Header><soap:Body><ConsultarCoberturaRequest><NumeroDocumento>45871236</NumeroDocumento></ConsultarCoberturaRequest></soap:Body></soap:Envelope>`;
     const r = await fetch(`${url('aseguradoras')}/iafas01/soap`, { method: 'POST', headers: { 'content-type': 'text/xml' }, body: env }); const t = await r.text();

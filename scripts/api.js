@@ -2,10 +2,10 @@
 const crypto = require('crypto');
 const { url } = require('../lib/config');
 const BASE = process.env.GATEWAY || url('gateway');
-const PASS = 'Estarbien2026';
+const { clavesDemo } = require('../lib/credenciales');
 
 async function login(usuario) {
-  const body = { grant_type: 'password', username: usuario, password: PASS };
+  const body = { grant_type: 'password', username: usuario, password: clavesDemo()[usuario] };
   const r0 = await fetch(`${BASE}/auth/otp/${usuario}`); if (r0.ok) body.otp = (await r0.json()).codigo;
   const r = await fetch(`${BASE}/auth/token`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json(); if (!r.ok) throw new Error(`login ${usuario}: ${j.title}`);

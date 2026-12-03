@@ -26,6 +26,11 @@ async function cargarLogin() {
   $('#login').classList.remove('oculto'); $('#app').classList.add('oculto');
   const us = (await api('GET', '/auth/usuarios')).body;
   $('#l-usuario').innerHTML = us.map((u) => `<option value="${esc(u.usuario)}" data-mfa="${u.mfa}">${esc(u.nombre)} — ${esc(u.rol)}${u.mfa ? ' · MFA' : ''}</option>`).join('');
+  const modo = (await api('GET', '/auth/modo')).body;
+  $('#l-otp-btn').classList.toggle('oculto', !modo.demo);
+  $('#l-modo').innerHTML = modo.demo
+    ? 'Modo demostración: cada usuario tiene una contraseña aleatoria propia, generada en esta instalación (archivo <code>.secretos/CREDENCIALES-DEMO.txt</code>, fuera del repositorio).'
+    : 'Modo producción: sin endpoints de demostración; el código MFA sale de la app autenticadora del usuario.';
   const mfa = () => $('#l-usuario').selectedOptions[0]?.dataset.mfa === 'true';
   const ver = () => $('#l-otp-caja').classList.toggle('oculto', !mfa());
   $('#l-usuario').onchange = ver; ver();

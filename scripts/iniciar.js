@@ -1,9 +1,12 @@
 // Levanta toda la plataforma: 4 procesos, 32 componentes, cada uno en su puerto.
+if (process.argv.includes('--produccion')) process.env.SOA_DEMO = 'no'; // sin endpoints de demostración (OTP simulado, alteración de bitácora)
 const { spawn } = require('child_process');
 const path = require('path');
 const { GRUPOS } = require('../lib/modulos');
 const { url } = require('../lib/config');
 require('../lib/secretos').boveda(); // genera la bóveda local en el primer arranque
+const { usuarios, LEEME } = require('../lib/credenciales'); usuarios(); // y las credenciales propias de esta instalación
+const DEMO = process.env.SOA_DEMO !== 'no';
 
 const COLORES = { plataforma: 35, 'servicios-entidad': 36, 'servicios-tarea-utilidad': 33, legados: 90 };
 const hijos = [];
@@ -20,7 +23,10 @@ setTimeout(() => {
   console.log(`\n\x1b[1m  Clínica Estar Bien · Prototipo SOA listo\x1b[0m
   Consola:        ${url('gateway')}
   API Gateway:    ${url('gateway')}/api/v1/<servicio>/...
-  Contraseña de todos los usuarios de demo: Estarbien2026 (los roles clínicos piden además el código MFA)
+  HTTPS (TLS 1.3): https://127.0.0.1:8443
+  Modo:           ${DEMO ? 'DEMOSTRACIÓN (SOA_DEMO=no para modo producción)' : 'PRODUCCIÓN (sin endpoints de demostración)'}
+  Credenciales:   ${LEEME}
+                  (aleatorias y propias de esta instalación; no se versionan)
   Detener: Ctrl+C\n`);
 }, 4500);
 

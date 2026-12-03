@@ -5,7 +5,9 @@ const { crearServicio, problema } = require('../../lib/servicio');
 const { firmar, jwkDesdePem } = require('../../lib/jwt');
 const { boveda } = require('../../lib/secretos');
 const { TIEMPOS, COMPONENTES } = require('../../lib/config');
-const USUARIOS = require('../../semillas/usuarios.json');
+const { usuarios, verificarClave, secretoCliente } = require('../../lib/credenciales');
+const USUARIOS = usuarios();
+const DEMO = process.env.SOA_DEMO !== 'no';
 
 const s = crearServicio({ id: 'iam', descripcion: 'Proveedor de identidad: OpenID Connect / OAuth 2.0' });
 const B = boveda();
@@ -35,6 +37,8 @@ const ALCANCES_CLIENTE = {
   'esb': 'resultados:write imagenes:write notificaciones:send',
   'bpm': 'reservas:write admision:write ordenes:write ordenes:read recetas:write dispensacion:write liquidacion:write agenda:read agenda:write cobertura:read pacientes:read',
   'bam': '', 'broker': 'eventos:entregar', 'gateway': 'registro:read',
+  // Canal externo: el portal de citas es un consumidor con credencial propia y cuota de aplicación
+  'portal-citas': 'agenda:read reservas:write pacientes:read pacientes:write cobertura:read',
   'lis': '', 'pacs': 'esb:invoke', 'contable': '', 'his': '', 'farmacia': '', 'aseguradoras': '',
 };
 
@@ -62,14 +66,13 @@ s.ruta('POST', '/token', { publico: true, resumen: 'Emite tokens OAuth 2.0',
   esquema: { type: 'object', required: ['grant_type'], properties: { grant_type: { enum: ['password', 'client_credentials'] } } } }, (ctx) => {
   const b = ctx.body;
   if (b.grant_type === 'client_credentials') {
-    if (!(b.client_id in ALCANCES_CLIENTE) || b.client_secret !== B.clienteServicios) problema(401, 'CLIENTE_INVALIDO', 'Credenciales de cliente inválidas');
+    if (!(b.client_id in ALCANCES_CLIENTE) || b.client_secret !== secretoCliente(b.client_id)) problema(401, 'CLIENTE_INVALIDO', 'Credenciales de cliente inválidas');
     return emitir({ sub: `svc:${b.client_id}`, tipo: 'servicio', roles: ['servicio'], scope: `${BASE} ${ALCANCES_CLIENTE[b.client_id]}`.trim() });
   }
   const u = USUARIOS.find((x) => x.usuario === b.username);
   const k = b.username || '-';
   if ((intentos[k]?.n || 0) >= 5 && Date.now() - intentos[k].t < 300000) problema(429, 'CUENTA_BLOQUEADA', 'Demasiados intentos fallidos; espere 5 minutos');
-  const hash = u && crypto.createHash('sha256').update(`${u.sal}:${b.password}`).digest('hex');
-  if (!u || hash !== u.hash) { intentos[k] = { n: (intentos[k]?.n || 0) + 1, t: Date.now() }; problema(401, 'CREDENCIALES', 'Usuario o contraseña incorrectos'); }
+  if (!u || !verificarClave(u, b.password || '')) { intentos[k] = { n: (intentos[k]?.n || 0) + 1, t: Date.now() }; problema(401, 'CREDENCIALES', 'Usuario o contraseña incorrectos'); }
   if (u.mfa) {
     if (!b.otp) problema(401, 'MFA_REQUERIDO', 'Este rol requiere segundo factor (código TOTP)');
     if (!otpValido(u.totp, b.otp)) { intentos[k] = { n: (intentos[k]?.n || 0) + 1, t: Date.now() }; problema(401, 'MFA_INVALIDO', 'Código de segundo factor incorrecto'); }
@@ -80,12 +83,13 @@ s.ruta('POST', '/token', { publico: true, resumen: 'Emite tokens OAuth 2.0',
 });
 
 // Pantalla de inicio de la consola: usuarios de demostración (sin datos sensibles)
-s.ruta('GET', '/usuarios', { publico: true, resumen: 'Usuarios de demostración' }, () =>
+s.ruta('GET', '/usuarios', { publico: true, resumen: 'Usuarios de demostración (sin secretos)' }, () =>
   USUARIOS.map(({ usuario, nombre, rol, sede, mfa }) => ({ usuario, nombre, rol, sede, mfa })));
+s.ruta('GET', '/modo', { publico: true, resumen: 'Modo de la instalación' }, () => ({ demo: DEMO }));
 
 // SOLO DEMOSTRACIÓN: simula la app autenticadora del celular del usuario
 s.ruta('GET', '/demo/otp/:usuario', { publico: true, resumen: 'Código TOTP actual (solo demo)' }, (ctx) => {
-  if (process.env.SOA_DEMO === 'no') problema(404, 'NO', 'Deshabilitado');
+  if (!DEMO) problema(404, 'MODO_PRODUCCION', 'Endpoint de demostración deshabilitado');
   const u = USUARIOS.find((x) => x.usuario === ctx.params.usuario);
   if (!u || !u.mfa) problema(404, 'SIN_MFA', 'El usuario no usa segundo factor');
   return { codigo: totp(u.totp), aviso: 'Simula la app autenticadora del celular; deshabilitar en producción (SOA_DEMO=no)' };

@@ -24,16 +24,18 @@ npm install
 npm start          # levanta los 32 componentes (Ctrl+C para detener)
 ```
 
-Luego abre **http://127.0.0.1:8080** en el navegador.
+Luego abre **https://127.0.0.1:8443** (TLS 1.3) o **http://127.0.0.1:8080** en el navegador. El certificado HTTPS es autofirmado y se genera en tu equipo, así que el navegador pide confirmarlo la primera vez (*Avanzado → Continuar*); en producción lo emite una autoridad certificadora.
 
-- **Contraseña de todos los usuarios:** `Estarbien2026`.
-- **Roles con MFA:** los roles clínicos, convenios y TI piden además un código TOTP. En la pantalla de ingreso, el botón **"Ver en el celular"** simula la app autenticadora.
+- **Credenciales:** no hay contraseña compartida ni secretos en el repositorio. En el primer arranque se genera, solo en tu equipo, una contraseña aleatoria distinta para cada usuario (hash scrypt), los secretos TOTP y un secreto por cliente OAuth. Están en `.secretos/CREDENCIALES-DEMO.txt`, que no se versiona. Para regenerarlas, borra la carpeta `.secretos`.
+- **Roles con MFA:** los roles clínicos, convenios y TI piden además un código TOTP. En modo demostración, el botón **"Ver en el celular"** simula la app autenticadora.
+- **Modo producción:** `npm run start:produccion` apaga los endpoints de demostración (código TOTP simulado y alteración de la bitácora); el código MFA debe salir de una app autenticadora real.
 
 En otra terminal, con la plataforma encendida:
 
 ```bash
 npm run demo       # recorre una atención completa por el API y muestra cada paso
-npm run pruebas    # 25 pruebas automáticas (seguridad, idempotencia, 409, circuit breaker, DLQ, ABAC…)
+npm run pruebas    # 29 pruebas automáticas (TLS, credenciales, idempotencia, 409, circuit breaker, DLQ, ABAC…); córrelas sobre datos limpios
+npm run carga      # prueba de carga por HTTPS: RNF01 (p95 < 400 ms a 120 peticiones/s), TLS 1.3, X-Correlation-ID y reserva de extremo a extremo
 npm run reiniciar  # borra los datos y vuelve a empezar desde cero
 ```
 
@@ -95,11 +97,34 @@ El informe propone productos de nivel empresarial. Para que el prototipo corra e
 | HashiCorp Vault | `.secretos/boveda.json`, que se genera al primer arranque y no se versiona |
 | Spring Boot (Java) | Node.js (los servicios son independientes del lenguaje: los define su contrato) |
 
-**No incluido en el prototipo:** TLS y mTLS entre componentes (todo corre en `127.0.0.1`), Kubernetes y la conexión real con SUNAT o con aseguradoras reales.
+**No incluido en el prototipo:** mTLS entre los componentes internos (corren en `127.0.0.1`; el borde sí va por TLS 1.3), Kubernetes, la conexión real con SUNAT o con aseguradoras reales, y el despliegue en la nube del piloto (fase 2 del plan).
+
+---
+
+## Prueba de carga (RNF01, RNF04, RNF05)
+
+`npm run carga` autentica al **portal de citas** como cliente OAuth 2.0 con su propio secreto y dispara consultas al gateway **por HTTPS** a ritmo fijo (lazo abierto: las peticiones salen a tiempo aunque el sistema se demore, así no se esconde la cola). Mezcla 70 % disponibilidad de agenda, 20 % médicos y 10 % búsqueda de paciente en el EMPI. Luego hace reservas completas (identidad → cobertura SOAP con WS-Security → agenda) y las anula al terminar.
+
+Opciones: `--rps 120 --segundos 30 --reservas 30`. Cada corrida queda en `datos/carga/`.
+
+Resultado de referencia (laptop de 2 núcleos, Node 22, 3 de diciembre de 2026):
+
+| Medición | Objetivo | Resultado |
+|---|---|---|
+| RNF01: consultas a 120 peticiones/s durante 30 s (3 600) | p95 < 400 ms, sin errores | p50 1,5 ms · **p95 3,8 ms** · p99 7,9 ms · 0 errores |
+| RNF04: protocolo de todas las respuestas | TLS 1.3 | 100 % TLS 1.3; TLS 1.2 rechazado |
+| RNF05: respuestas con X-Correlation-ID | 100 % | 3 600 / 3 600 |
+| Reserva de extremo a extremo (23) | "en segundos" | p50 8,5 ms · p95 23,6 ms |
+| 250 peticiones/s | — | p95 10,2 ms, sin errores |
+| 400 peticiones/s | — | p95 19,7 ms; 922 respuestas **429** porque el gateway aplica la cuota de la aplicación (300/s) |
+
+La primera corrida encontró un cuello de botella real: con el uso, el p95 subía a unos 200 ms porque cada evento reescribía de forma síncrona el archivo completo de entregas del broker. Se corrigió agrupando las escrituras (`lib/almacen.js`) y el p95 bajó a 3,8 ms. Estos números son de una sola máquina con datos ficticios; el piloto en la nube debe repetir la medición con tráfico real.
 
 ---
 
 ## Guion sugerido para mostrar en el video (≈ 6 minutos)
+
+Antes de grabar: `npm run reiniciar`, abre `.secretos/CREDENCIALES-DEMO.txt` para copiar las contraseñas y acepta el certificado en https://127.0.0.1:8443.
 
 1. **Arquitectura en vivo** (`admin01`): muestra los 32 componentes por capa y en línea, y resalta que el consumidor solo conoce el gateway.
 2. **Proceso de atención** (`admision01`): inicia una atención con 45871236 e IAFAS-01. Muestra el detalle de la instancia: identificación, cobertura y reserva.
@@ -121,9 +146,9 @@ plataforma/     gateway · iam · broker · esb (+ adaptadores) · bpm · bam
 servicios/      tarea/ · entidad/ · utilidad/
 legados/        sistemas existentes simulados (HIS, LIS, Farmacia, PACS, contable, aseguradoras)
 procesos/       atencion-ambulatoria.bpmn · requiere-autorizacion.dmn.json
-semillas/       usuarios y catálogos (LOINC, CIE-10, petitorio, tarifario)
+semillas/       usuarios sin secretos y catálogos (LOINC, CIE-10, petitorio, tarifario)
 web/            consola (HTML + JS, sin frameworks)
-scripts/        iniciar · demo · pruebas · limpiar
+scripts/        iniciar · demo · pruebas · carga · limpiar
 ```
 
-Todos los datos de la demo se guardan en `datos/`, que no se versiona.
+Todos los datos de la demo se guardan en `datos/` y las credenciales en `.secretos/`; ninguna de las dos carpetas se versiona.
