@@ -31,14 +31,14 @@ async function transaccion() { // lo que vive el paciente: el portal consulta ho
 
 (async () => {
   console.log(`\nMonitoreo sintético · ${SEG} s · ${CAOS ? `falla inyectada: se mata el proceso "${GRUPO}"` : 'sin fallas inyectadas'}\n`);
-  const ids = Object.keys(COMPONENTES); const muestras = []; let tCaos = null, pidCaos = null;
+  const ids = Object.keys(COMPONENTES); const muestras = []; let tCaos = null, pidCaos = null, idxCaos = null;
   const t0 = Date.now();
   while (Date.now() - t0 < SEG * 1000) {
     const ti = Date.now();
     if (CAOS && !tCaos && ti - t0 > (SEG * 1000) / 3) {
       const pids = JSON.parse(fs.readFileSync(path.join(DATOS, 'pids.json'), 'utf8')); pidCaos = pids[GRUPO];
       try { process.kill(pidCaos, 'SIGKILL'); } catch (e) { console.log('no se pudo matar el proceso:', e.message); }
-      tCaos = Date.now(); console.log(`  ${((tCaos - t0) / 1000).toFixed(0).padStart(3)} s  \x1b[31mFALLA INYECTADA\x1b[0m: proceso ${GRUPO} (PID ${pidCaos}) terminado a la fuerza`);
+      tCaos = Date.now(); idxCaos = muestras.length; console.log(`  ${((tCaos - t0) / 1000).toFixed(0).padStart(3)} s  \x1b[31mFALLA INYECTADA\x1b[0m: proceso ${GRUPO} (PID ${pidCaos}) terminado a la fuerza`);
     }
     const [salud, negocio] = await Promise.all([Promise.all(ids.map(sonda)), transaccion()]);
     const caidos = ids.filter((_, i) => !salud[i]);
@@ -47,23 +47,27 @@ async function transaccion() { // lo que vive el paciente: el portal consulta ho
     if (!prev || prev.negocio !== negocio || prev.caidos.length !== caidos.length) {
       console.log(`  ${(m.t / 1000).toFixed(0).padStart(3)} s  transacción ${negocio ? '\x1b[32mOK\x1b[0m' : '\x1b[31mFALLA\x1b[0m'} · componentes caídos: ${caidos.length}${caidos.length ? ` (${caidos.slice(0, 4).join(', ')}${caidos.length > 4 ? '…' : ''})` : ''}`);
     }
-    await esperar(Math.max(0, 1000 - (Date.now() - ti)));
+    const paso = tCaos && Date.now() - tCaos < 10000 ? 250 : 1000; // tras la falla se mide cada 250 ms para precisar la recuperación
+    await esperar(Math.max(0, paso - (Date.now() - ti)));
   }
+  // Disponibilidad ponderada por tiempo (las muestras de 250 ms pesan un cuarto)
+  const peso = (i) => ((muestras[i + 1]?.t ?? SEG * 1000) - muestras[i].t);
+  const total = muestras.reduce((a, _, i) => a + peso(i), 0);
   const ok = muestras.filter((m) => m.negocio).length;
-  const disp = (100 * ok) / muestras.length;
-  const compOk = muestras.reduce((a, m) => a + (ids.length - m.caidos.length), 0) / (muestras.length * ids.length) * 100;
+  const disp = (100 * muestras.reduce((a, m, i) => a + (m.negocio ? peso(i) : 0), 0)) / total;
+  const compOk = (muestras.reduce((a, m, i) => a + (ids.length - m.caidos.length) * peso(i), 0) / (total * ids.length)) * 100;
   const res = { fecha: new Date().toISOString(), segundos: SEG, muestras: muestras.length, disponibilidadNegocio: +disp.toFixed(2), disponibilidadComponentes: +compOk.toFixed(2) };
   if (tCaos) {
-    const tc = tCaos - t0;
-    const tras = muestras.filter((m) => m.t >= tc);
+    const tc = muestras[idxCaos].t;
+    const tras = muestras.slice(idxCaos);
     const primeraFalla = tras.find((m) => !m.negocio || m.caidos.length);
     const recuperado = primeraFalla && tras.find((m) => m.t > primeraFalla.t && m.negocio && !m.caidos.length);
     Object.assign(res, { fallaInyectada: GRUPO, deteccionSeg: primeraFalla ? +((primeraFalla.t - tc) / 1000).toFixed(1) : 0,
-      recuperacionSeg: recuperado ? +((recuperado.t - tc) / 1000).toFixed(1) : null, segundosSinServicio: muestras.filter((m) => !m.negocio).length });
+      recuperacionSeg: recuperado ? +((recuperado.t - tc) / 1000).toFixed(1) : null, segundosSinServicio: +(muestras.reduce((a, m, i) => a + (m.negocio ? 0 : peso(i)), 0) / 1000).toFixed(2) });
   }
   // Lo que significa la cifra frente a la meta mensual del RNF02 (99,5 % = 3 h 36 min de caída permitida al mes)
   const minMes = 30 * 24 * 60, permitidos = minMes * 0.005;
-  if (res.recuperacionSeg != null) res.caidasPorMesToleradas = Math.floor((permitidos * 60) / Math.max(1, res.recuperacionSeg));
+  if (res.recuperacionSeg != null) res.caidasPorMesToleradas = Math.floor((permitidos * 60) / Math.max(0.1, res.recuperacionSeg));
   console.log(`
   Disponibilidad de la transacción de negocio: ${res.disponibilidadNegocio} % (${ok}/${muestras.length} sondas)
   Disponibilidad media de los 32 componentes:  ${res.disponibilidadComponentes} %${tCaos ? `

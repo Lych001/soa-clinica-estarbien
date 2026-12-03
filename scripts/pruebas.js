@@ -4,10 +4,10 @@ const crypto = require('crypto');
 const { login, api, esperar, hasta } = require('./api');
 const { url } = require('../lib/config');
 
-let ok = 0, fallos = 0;
+let ok = 0, fallos = 0; const registro = []; let grupo = '';
 async function prueba(nombre, fn) {
-  try { const d = await fn(); ok++; console.log(`  \x1b[32m✔\x1b[0m ${nombre}${d ? `  \x1b[90m${d}\x1b[0m` : ''}`); }
-  catch (e) { fallos++; console.log(`  \x1b[31m✘ ${nombre}\x1b[0m  ${e.message}`); }
+  try { const d = await fn(); ok++; registro.push({ grupo, nombre, ok: true, detalle: d || '' }); console.log(`  \x1b[32m✔\x1b[0m ${nombre}${d ? `  \x1b[90m${d}\x1b[0m` : ''}`); }
+  catch (e) { fallos++; registro.push({ grupo, nombre, ok: false, detalle: e.message }); console.log(`  \x1b[31m✘ ${nombre}\x1b[0m  ${e.message}`); }
 }
 const debe = (cond, msg) => { if (!cond) throw new Error(msg); };
 const admin = (t, m, r, b) => api(t, m, `/plataforma${r}`, b);
@@ -18,7 +18,7 @@ const admin = (t, m, r, b) => api(t, m, `/plataforma${r}`, b);
   for (const u of ['admision01', 'medico01', 'medico02', 'farmacia01', 'convenios01', 'admin01', 'paciente01']) T[u] = await login(u);
   const slots = async (n = 3, esp = 'MEDICINA_INTERNA') => (await api(T.admision01, 'GET', `/api/v1/agenda/disponibilidad?especialidad=${esp}&limite=${n}`)).body;
 
-  console.log('Seguridad (sección 9)');
+  console.log('Seguridad (sección 9)'); grupo = 'Seguridad (sección 9)'.trim();
   await prueba('Sin token → 401', async () => { const r = await api(null, 'GET', '/api/v1/agenda/medicos'); debe(r.status === 401, r.status); });
   await prueba('MFA obligatorio para roles clínicos', async () => {
     const r = await fetch(`${url('gateway')}/auth/token`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ grant_type: 'password', username: 'medico01', password: require('../lib/credenciales').clavesDemo().medico01 }) });
@@ -76,7 +76,7 @@ const admin = (t, m, r, b) => api(t, m, `/plataforma${r}`, b);
     debe(t.includes('FailedAuthentication'), t.slice(0, 80));
   });
 
-  console.log('\nReserva, agenda y cobertura (RF01–RF03)');
+  console.log('\nReserva, agenda y cobertura (RF01–RF03)'); grupo = '\nReserva, agenda y cobertura (RF01–RF03)'.trim();
   const [h1, h2] = await slots(2);
   let citaIdem;
   await prueba('Idempotency-Key: reintentar no duplica la cita', async () => {
@@ -101,7 +101,7 @@ const admin = (t, m, r, b) => api(t, m, `/plataforma${r}`, b);
   });
   await prueba('Paciente que no está en el EMPI se importa del HIS (estrangulador)', async () => { const r = await api(T.admin01, 'GET', '/api/v1/paciente-identidad/pacientes?documento=09876543'); debe(r.status === 200 && ['IMPORTADO_DEL_HIS', 'EMPI'].includes(r.body.resolucion), r.status); return r.body.resolucion; });
 
-  console.log('\nESB, resiliencia y eventos (sección 7)');
+  console.log('\nESB, resiliencia y eventos (sección 7)'); grupo = '\nESB, resiliencia y eventos (sección 7)'.trim();
   await prueba('Circuit breaker: con IAFAS-03 caída, tras 3 fallos responde PENDIENTE sin esperar', async () => {
     const pid = (await api(T.admin01, 'GET', '/api/v1/paciente-identidad/pacientes?documento=09876543')).body.pacienteId;
     await admin(T.admin01, 'POST', '/aseguradoras/admin/estado', { iafas: 'IAFAS-03', estado: 'CAIDA' });
@@ -137,7 +137,7 @@ const admin = (t, m, r, b) => api(t, m, `/plataforma${r}`, b);
     debe(r.status === 201 && r.body.glosas.length === 1, `${r.status} glosas=${r.body.glosas?.length}`); return `S/ ${r.body.montoGlosado} glosado`;
   });
 
-  console.log('\nHistoria clínica y auditoría (RF06, RF10)');
+  console.log('\nHistoria clínica y auditoría (RF06, RF10)'); grupo = '\nHistoria clínica y auditoría (RF06, RF10)'.trim();
   await prueba('ABAC: médico sin relación asistencial → 403', async () => { const r = await api(T.medico02, 'GET', `/api/v1/historia-clinica/resumenes/${citaIdem.pacienteId}`); debe(r.status === 403 && r.body.codigo === 'SIN_RELACION_ASISTENCIAL', r.status); });
   await prueba('Acceso de emergencia con justificación → 200, auditado como EMERGENCIA', async () => {
     const r = await api(T.medico02, 'GET', `/api/v1/historia-clinica/resumenes/${citaIdem.pacienteId}`, undefined, { 'x-acceso-emergencia': 'Paciente inconsciente en sala, requiere antecedentes' });
@@ -148,5 +148,8 @@ const admin = (t, m, r, b) => api(t, m, `/plataforma${r}`, b);
   await prueba('Contrato OpenAPI 3.1 publicado en el registro', async () => { const r = await api(T.admin01, 'GET', '/api/v1/registro/servicios/cobertura/contrato'); debe(r.body.openapi === '3.1.0' && r.body.paths['/verificaciones'], 'sin contrato'); return `${Object.keys(r.body.paths).length} rutas`; });
 
   console.log(`\n${ok} pruebas superadas, ${fallos} con fallas\n`);
+  const fsx = require('fs'); const px = require('path'); const { DATOS } = require('../lib/config');
+  fsx.mkdirSync(px.join(DATOS, 'evidencia'), { recursive: true });
+  fsx.writeFileSync(px.join(DATOS, 'evidencia', 'pruebas.json'), JSON.stringify({ fecha: new Date().toISOString(), superadas: ok, fallas: fallos, pruebas: registro }, null, 2));
   process.exit(fallos ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

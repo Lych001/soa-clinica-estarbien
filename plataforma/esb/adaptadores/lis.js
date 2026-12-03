@@ -8,6 +8,25 @@ const { contexto } = require('../../../lib/cliente');
 
 const CUARENTENA = path.join(CARPETAS.lisSalida, '..', 'cuarentena');
 
+// Contrato del archivo de resultados del LIS (formato V1). Lo usa el adaptador y el kit de certificación de proveedores.
+function validarYTransformar(texto) {
+  const lineas = texto.trim().split(/\r?\n/).map((l) => l.split('|'));
+  const [cab] = lineas;
+  if (cab[0] !== 'LIS' || cab[2] !== 'RESULTADO') throw new Error('cabecera desconocida');
+  if (cab[1] !== 'V1') throw new Error(`versión de formato no soportada: ${cab[1]} (se esperaba V1)`);
+  const res = lineas.find((l) => l[0] === 'RES');
+  if (!res || !res[1]) throw new Error('falta el segmento RES con el id de orden');
+  const obs = lineas.filter((l) => l[0] === 'OBX').map((l, i) => {
+    if (l.length !== 7) throw new Error(`OBX ${i + 1}: se esperaban 7 columnas y llegaron ${l.length}`);
+    const valor = Number(l[3]);
+    if (Number.isNaN(valor)) throw new Error(`OBX ${i + 1}: el valor "${l[3]}" no es numérico`);
+    return { resourceType: 'Observation', status: 'final', code: { coding: [{ system: 'http://loinc.org', code: l[1], display: l[2] }] },
+      valueQuantity: { value: valor, unit: l[4] }, referenceRange: l[5], interpretacion: l[6] };
+  });
+  if (!obs.length) throw new Error('el archivo no trae observaciones');
+  return { ordenId: res[1], validadoEn: res[2], validadoPor: res[3], observaciones: obs, critico: obs.some((o) => o.interpretacion === 'HH' || o.interpretacion === 'LL') };
+}
+
 module.exports = (s) => {
   for (const c of [CARPETAS.lisEntrada, CARPETAS.lisSalida, CUARENTENA]) fs.mkdirSync(c, { recursive: true });
 
@@ -21,24 +40,6 @@ module.exports = (s) => {
     s.almacen.guardar('correlaciones', { id: o.ordenId, correlationId: contexto.getStore()?.correlationId }); // trazabilidad de extremo a extremo
     s.traza('File Channel Adapter', `orden ${o.ordenId.slice(0, 8)} escrita en la carpeta del LIS`);
   });
-
-  function validarYTransformar(texto) {
-    const lineas = texto.trim().split(/\r?\n/).map((l) => l.split('|'));
-    const [cab] = lineas;
-    if (cab[0] !== 'LIS' || cab[2] !== 'RESULTADO') throw new Error('cabecera desconocida');
-    if (cab[1] !== 'V1') throw new Error(`versión de formato no soportada: ${cab[1]} (se esperaba V1)`);
-    const res = lineas.find((l) => l[0] === 'RES');
-    if (!res || !res[1]) throw new Error('falta el segmento RES con el id de orden');
-    const obs = lineas.filter((l) => l[0] === 'OBX').map((l, i) => {
-      if (l.length !== 7) throw new Error(`OBX ${i + 1}: se esperaban 7 columnas y llegaron ${l.length}`);
-      const valor = Number(l[3]);
-      if (Number.isNaN(valor)) throw new Error(`OBX ${i + 1}: el valor "${l[3]}" no es numérico`);
-      return { resourceType: 'Observation', status: 'final', code: { coding: [{ system: 'http://loinc.org', code: l[1], display: l[2] }] },
-        valueQuantity: { value: valor, unit: l[4] }, referenceRange: l[5], interpretacion: l[6] };
-    });
-    if (!obs.length) throw new Error('el archivo no trae observaciones');
-    return { ordenId: res[1], validadoEn: res[2], validadoPor: res[3], observaciones: obs, critico: obs.some((o) => o.interpretacion === 'HH' || o.interpretacion === 'LL') };
-  }
 
   async function procesarArchivo(nombre, desde = CARPETAS.lisSalida) {
     const ruta = path.join(desde, nombre);
@@ -71,3 +72,4 @@ module.exports = (s) => {
   s.reprocesadores = s.reprocesadores || {};
   s.reprocesadores.lis = (e) => procesarArchivo(e.reprocesar.archivo, CUARENTENA);
 };
+module.exports.validarYTransformar = validarYTransformar;

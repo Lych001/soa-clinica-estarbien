@@ -6,7 +6,7 @@ const https = require('https');
 const { agente } = require('../../lib/pki');
 const fs = require('fs'); const path = require('path');
 const crypto = require('crypto');
-const { COMPONENTES, url, RAIZ } = require('../../lib/config');
+const { COMPONENTES, url, RAIZ, ESCUCHAR } = require('../../lib/config');
 const { validarToken } = require('../../lib/servicio');
 
 const PUBLICABLES = Object.entries(COMPONENTES).filter(([, c]) => ['tarea', 'entidad', 'utilidad', 'procesos'].includes(c.capa)).map(([id]) => id);
@@ -112,10 +112,10 @@ async function certificado() {
 const PUERTO_TLS = Number(process.env.PUERTO_TLS || 8443);
 async function iniciar() {
   const plano = http.createServer(manejador);
-  await new Promise((ok) => plano.listen(COMPONENTES.gateway.puerto, '127.0.0.1', ok));
+  await new Promise((ok) => plano.listen(COMPONENTES.gateway.puerto, ESCUCHAR, ok));
   const seguro = https.createServer({ ...(await certificado()), minVersion: 'TLSv1.3' }, manejador); // solo TLS 1.3
-  await new Promise((ok) => seguro.listen(PUERTO_TLS, '127.0.0.1', ok));
+  await new Promise((ok) => seguro.listen(PUERTO_TLS, ESCUCHAR, ok));
   console.log(`[gateway] API Gateway y consola en ${url('gateway')} y https://127.0.0.1:${PUERTO_TLS} (TLS 1.3)`);
   return plano;
 }
-module.exports = { meta: COMPONENTES.gateway, iniciar, PUERTO_TLS };
+module.exports = { meta: COMPONENTES.gateway, iniciar, PUERTO_TLS, certificado };

@@ -2,7 +2,7 @@
 const https = require('https');
 const { opcionesServidor, identidadPar } = require('../lib/pki');
 const { XMLParser } = require('fast-xml-parser');
-const { COMPONENTES, url } = require('../lib/config');
+const { COMPONENTES, url, ESCUCHAR } = require('../lib/config');
 
 const xml = new XMLParser({ ignoreAttributes: false, removeNSPrefix: true, parseTagValue: false }); // sin conversión: '09876543' no debe perder el cero
 
@@ -24,7 +24,7 @@ function servidorLegado(id, manejador) {
       await manejador(req, cuerpo, responder, new URL(req.url, 'http://x'));
     } catch (e) { console.error(`[${id}]`, e); responder(500, { error: e.message }); }
   });
-  return { iniciar: () => new Promise((ok) => srv.listen(meta.puerto, '127.0.0.1', () => { console.log(`[${id}] ${meta.nombre} en ${url(id)}`); ok(srv); })) };
+  return { iniciar: () => new Promise((ok) => srv.listen(meta.puerto, ESCUCHAR, () => { console.log(`[${id}] ${meta.nombre} en ${url(id)}`); ok(srv); })) };
 }
 
 const soapRespuesta = (ns, cuerpo) => `<?xml version="1.0" encoding="UTF-8"?>

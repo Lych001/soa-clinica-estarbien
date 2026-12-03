@@ -1,0 +1,127 @@
+# Integración continua: cada cambio vuelve a probar todo desde cero y deja la evidencia como artefacto descargable.
+name: Evidencia del prototipo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  seguridad-del-codigo:
+    name: Secretos, dependencias y análisis estático
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Búsqueda de secretos en el código (gitleaks)
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz | tar xz gitleaks
+          ./gitleaks dir . --redact --verbose
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Vulnerabilidades en dependencias (SCA)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Análisis estático (SAST, Semgrep)
+        run: |
+          pipx install semgrep
+          semgrep scan --config p/javascript --config p/nodejsscan --exclude node_modules --metrics off --text --output semgrep.txt || true
+          echo '## Semgrep (SAST)' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"; tail -n 40 semgrep.txt >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: sast, path: semgrep.txt }
+
+  evidencia:
+    name: Pruebas, carga, disponibilidad y simulacro de restauración
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: npm run evidencia (todo desde cero)
+        run: npm run evidencia
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidencia
+          path: |
+            docs/evidencia/
+            evidencia.log
+            simulacro.log
+
+  kubernetes:
+    name: Despliegue en Kubernetes (kind) y autoescalado
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Los manifiestos versionados coinciden con el generador
+        run: node scripts/generar-k8s.js && git diff --exit-code deploy/k8s
+      - name: Validación de esquema de los manifiestos (kubeconform)
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
+          ./kubeconform -strict -summary -kubernetes-version 1.31.0 deploy/k8s/estarbien.yaml
+      - uses: helm/kind-action@v1
+        with: { cluster_name: estarbien }
+      - name: Imagen del prototipo
+        run: docker build -t estarbien/soa-prototipo:local . && kind load docker-image estarbien/soa-prototipo:local --name estarbien
+      - name: Secretos de esta instalación (generados aquí, nunca en el repositorio)
+        run: |
+          node scripts/preparar-secretos.js
+          kubectl create namespace estarbien
+          kubectl label namespace estarbien pod-security.kubernetes.io/enforce=restricted
+          kubectl -n estarbien create secret generic soa-secretos --from-file=.secretos/boveda.json --from-file=.secretos/usuarios.json
+          kubectl -n estarbien create secret generic soa-pki --from-file=.secretos/pki/
+          kubectl -n estarbien create secret generic soa-tls --from-file=.secretos/tls/
+      - name: Servidor de métricas (lo necesita el autoescalado)
+        run: |
+          kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.7.2/components.yaml
+          kubectl -n kube-system patch deployment metrics-server --type=json -p='[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
+      - name: Despliegue
+        run: |
+          kubectl apply -f deploy/k8s/estarbien.yaml
+          kubectl -n estarbien wait --for=condition=available deployment --all --timeout=240s
+          kubectl -n estarbien get pods -o wide
+          kubectl -n kube-system wait --for=condition=available deployment/metrics-server --timeout=180s
+      - name: Prueba de carga a través del clúster y autoescalado del gateway
+        run: |
+          kubectl -n estarbien port-forward svc/gateway 8443:8443 > /dev/null 2>&1 &
+          sleep 25
+          node scripts/carga.js --rps 120 --segundos 30 | tee carga-k8s.txt || true
+          echo "Réplicas del gateway antes: $(kubectl -n estarbien get deploy gateway -o jsonpath='{.status.replicas}')" | tee hpa.txt
+          node scripts/carga.js --rps 250 --segundos 150 --reservas 3 > carga-hpa.txt 2>&1 &
+          for i in $(seq 1 12); do sleep 15; kubectl -n estarbien get hpa gateway --no-headers | tee -a hpa.txt; done
+          wait || true
+          echo "Réplicas del gateway después: $(kubectl -n estarbien get deploy gateway -o jsonpath='{.status.replicas}')" | tee -a hpa.txt
+      - name: ¿El CNI hace cumplir la NetworkPolicy? (un servicio de entidad intenta llegar al HIS)
+        run: |
+          kubectl -n estarbien exec deploy/servicios-entidad -- node -e "fetch('https://his:7001/salud',{signal:AbortSignal.timeout(4000)}).then(r=>console.log('ALCANZADO',r.status)).catch(e=>console.log('BLOQUEADO',e.cause?.code||e.name))" | tee np.txt || true
+      - name: Resumen
+        if: always()
+        run: |
+          {
+            echo '## Kubernetes (kind)'
+            echo '```'; kubectl -n estarbien get deploy,hpa,pods 2>&1; echo '```'
+            echo '### Carga a 120 pet/s a través del clúster'; echo '```'; tail -n 8 carga-k8s.txt 2>/dev/null; echo '```'
+            echo '### Autoescalado del gateway'; echo '```'; cat hpa.txt 2>/dev/null; echo '```'
+            echo '### NetworkPolicy (servicio de entidad → HIS)'; echo '```'; cat np.txt 2>/dev/null; echo '```'
+          } | tee kubernetes.md >> "$GITHUB_STEP_SUMMARY"
+          kubectl -n estarbien logs deploy/plataforma --tail=60 > logs-plataforma.txt 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kubernetes
+          path: |
+            kubernetes.md
+            carga-k8s.txt
+            carga-hpa.txt
+            hpa.txt
+            logs-plataforma.txt

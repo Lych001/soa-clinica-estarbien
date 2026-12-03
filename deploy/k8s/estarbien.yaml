@@ -1,0 +1,2086 @@
+# Generado por scripts/generar-k8s.js: no editar a mano.
+---
+{
+ "apiVersion": "v1",
+ "kind": "Namespace",
+ "metadata": {
+  "name": "estarbien",
+  "labels": {
+   "pod-security.kubernetes.io/enforce": "restricted",
+   "pod-security.kubernetes.io/enforce-version": "latest"
+  }
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "PersistentVolumeClaim",
+ "metadata": {
+  "name": "datos-legados",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "accessModes": [
+   "ReadWriteOnce"
+  ],
+  "resources": {
+   "requests": {
+    "storage": "1Gi"
+   }
+  }
+ }
+}
+---
+{
+ "apiVersion": "apps/v1",
+ "kind": "Deployment",
+ "metadata": {
+  "name": "gateway",
+  "namespace": "estarbien",
+  "labels": {
+   "app": "gateway"
+  }
+ },
+ "spec": {
+  "replicas": 1,
+  "selector": {
+   "matchLabels": {
+    "app": "gateway"
+   }
+  },
+  "template": {
+   "metadata": {
+    "labels": {
+     "app": "gateway",
+     "capa": "borde"
+    }
+   },
+   "spec": {
+    "automountServiceAccountToken": false,
+    "securityContext": {
+     "runAsNonRoot": true,
+     "runAsUser": 1000,
+     "runAsGroup": 1000,
+     "fsGroup": 1000,
+     "seccompProfile": {
+      "type": "RuntimeDefault"
+     }
+    },
+    "containers": [
+     {
+      "name": "gateway",
+      "image": "estarbien/soa-prototipo:local",
+      "imagePullPolicy": "IfNotPresent",
+      "args": [
+       "gateway"
+      ],
+      "ports": [
+       {
+        "name": "gateway",
+        "containerPort": 8080
+       },
+       {
+        "name": "https",
+        "containerPort": 8443
+       }
+      ],
+      "env": [
+       {
+        "name": "SOA_DNS",
+        "value": "si"
+       },
+       {
+        "name": "SOA_ESCUCHAR",
+        "value": "0.0.0.0"
+       },
+       {
+        "name": "SOA_DEMO",
+        "value": "no"
+       }
+      ],
+      "securityContext": {
+       "allowPrivilegeEscalation": false,
+       "readOnlyRootFilesystem": true,
+       "capabilities": {
+        "drop": [
+         "ALL"
+        ]
+       }
+      },
+      "resources": {
+       "requests": {
+        "cpu": "100m",
+        "memory": "96Mi"
+       },
+       "limits": {
+        "cpu": "500m",
+        "memory": "256Mi"
+       }
+      },
+      "readinessProbe": {
+       "httpGet": {
+        "path": "/auth/modo",
+        "port": 8080
+       },
+       "periodSeconds": 3
+      },
+      "livenessProbe": {
+       "tcpSocket": {
+        "port": 8080
+       },
+       "periodSeconds": 10,
+       "initialDelaySeconds": 15
+      },
+      "volumeMounts": [
+       {
+        "name": "secretos",
+        "mountPath": "/app/.secretos",
+        "readOnly": true
+       },
+       {
+        "name": "datos",
+        "mountPath": "/app/datos"
+       }
+      ]
+     }
+    ],
+    "volumes": [
+     {
+      "name": "secretos",
+      "projected": {
+       "sources": [
+        {
+         "secret": {
+          "name": "soa-secretos",
+          "items": [
+           {
+            "key": "boveda.json",
+            "path": "boveda.json"
+           },
+           {
+            "key": "usuarios.json",
+            "path": "usuarios.json"
+           }
+          ]
+         }
+        },
+        {
+         "secret": {
+          "name": "soa-pki",
+          "items": [
+           {
+            "key": "ca.crt",
+            "path": "pki/ca.crt"
+           },
+           {
+            "key": "gateway.crt",
+            "path": "pki/gateway.crt"
+           },
+           {
+            "key": "gateway.key",
+            "path": "pki/gateway.key"
+           }
+          ]
+         }
+        },
+        {
+         "secret": {
+          "name": "soa-tls",
+          "items": [
+           {
+            "key": "gateway.crt",
+            "path": "tls/gateway.crt"
+           },
+           {
+            "key": "gateway.key",
+            "path": "tls/gateway.key"
+           }
+          ]
+         }
+        }
+       ]
+      }
+     },
+     {
+      "name": "datos",
+      "emptyDir": {}
+     }
+    ]
+   }
+  }
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "gateway",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "gateway"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 8080,
+    "targetPort": 8080
+   },
+   {
+    "name": "https",
+    "port": 8443,
+    "targetPort": 8443
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "apps/v1",
+ "kind": "Deployment",
+ "metadata": {
+  "name": "plataforma",
+  "namespace": "estarbien",
+  "labels": {
+   "app": "plataforma"
+  }
+ },
+ "spec": {
+  "replicas": 1,
+  "selector": {
+   "matchLabels": {
+    "app": "plataforma"
+   }
+  },
+  "strategy": {
+   "type": "Recreate"
+  },
+  "template": {
+   "metadata": {
+    "labels": {
+     "app": "plataforma",
+     "capa": "plataforma"
+    }
+   },
+   "spec": {
+    "automountServiceAccountToken": false,
+    "securityContext": {
+     "runAsNonRoot": true,
+     "runAsUser": 1000,
+     "runAsGroup": 1000,
+     "fsGroup": 1000,
+     "seccompProfile": {
+      "type": "RuntimeDefault"
+     }
+    },
+    "containers": [
+     {
+      "name": "plataforma",
+      "image": "estarbien/soa-prototipo:local",
+      "imagePullPolicy": "IfNotPresent",
+      "args": [
+       "iam",
+       "registro",
+       "broker",
+       "esb",
+       "bpm",
+       "bam"
+      ],
+      "ports": [
+       {
+        "name": "iam",
+        "containerPort": 8081
+       },
+       {
+        "name": "registro",
+        "containerPort": 9205
+       },
+       {
+        "name": "broker",
+        "containerPort": 8082
+       },
+       {
+        "name": "esb",
+        "containerPort": 8083
+       },
+       {
+        "name": "bpm",
+        "containerPort": 8084
+       },
+       {
+        "name": "bam",
+        "containerPort": 8085
+       }
+      ],
+      "env": [
+       {
+        "name": "SOA_DNS",
+        "value": "si"
+       },
+       {
+        "name": "SOA_ESCUCHAR",
+        "value": "0.0.0.0"
+       },
+       {
+        "name": "SOA_DEMO",
+        "value": "no"
+       }
+      ],
+      "securityContext": {
+       "allowPrivilegeEscalation": false,
+       "readOnlyRootFilesystem": true,
+       "capabilities": {
+        "drop": [
+         "ALL"
+        ]
+       }
+      },
+      "resources": {
+       "requests": {
+        "cpu": "100m",
+        "memory": "128Mi"
+       },
+       "limits": {
+        "cpu": "1",
+        "memory": "512Mi"
+       }
+      },
+      "readinessProbe": {
+       "tcpSocket": {
+        "port": 8085
+       },
+       "periodSeconds": 5
+      },
+      "livenessProbe": {
+       "tcpSocket": {
+        "port": 8085
+       },
+       "periodSeconds": 10,
+       "initialDelaySeconds": 15
+      },
+      "volumeMounts": [
+       {
+        "name": "secretos",
+        "mountPath": "/app/.secretos",
+        "readOnly": true
+       },
+       {
+        "name": "datos",
+        "mountPath": "/app/datos"
+       },
+       {
+        "name": "legados",
+        "mountPath": "/app/datos/legados"
+       }
+      ]
+     }
+    ],
+    "volumes": [
+     {
+      "name": "secretos",
+      "projected": {
+       "sources": [
+        {
+         "secret": {
+          "name": "soa-secretos",
+          "items": [
+           {
+            "key": "boveda.json",
+            "path": "boveda.json"
+           },
+           {
+            "key": "usuarios.json",
+            "path": "usuarios.json"
+           }
+          ]
+         }
+        },
+        {
+         "secret": {
+          "name": "soa-pki",
+          "items": [
+           {
+            "key": "ca.crt",
+            "path": "pki/ca.crt"
+           },
+           {
+            "key": "iam.crt",
+            "path": "pki/iam.crt"
+           },
+           {
+            "key": "iam.key",
+            "path": "pki/iam.key"
+           },
+           {
+            "key": "registro.crt",
+            "path": "pki/registro.crt"
+           },
+           {
+            "key": "registro.key",
+            "path": "pki/registro.key"
+           },
+           {
+            "key": "broker.crt",
+            "path": "pki/broker.crt"
+           },
+           {
+            "key": "broker.key",
+            "path": "pki/broker.key"
+           },
+           {
+            "key": "esb.crt",
+            "path": "pki/esb.crt"
+           },
+           {
+            "key": "esb.key",
+            "path": "pki/esb.key"
+           },
+           {
+            "key": "bpm.crt",
+            "path": "pki/bpm.crt"
+           },
+           {
+            "key": "bpm.key",
+            "path": "pki/bpm.key"
+           },
+           {
+            "key": "bam.crt",
+            "path": "pki/bam.crt"
+           },
+           {
+            "key": "bam.key",
+            "path": "pki/bam.key"
+           }
+          ]
+         }
+        }
+       ]
+      }
+     },
+     {
+      "name": "datos",
+      "emptyDir": {}
+     },
+     {
+      "name": "legados",
+      "persistentVolumeClaim": {
+       "claimName": "datos-legados"
+      }
+     }
+    ]
+   }
+  }
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "iam",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "plataforma"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 8081,
+    "targetPort": 8081
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "registro",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "plataforma"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9205,
+    "targetPort": 9205
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "broker",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "plataforma"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 8082,
+    "targetPort": 8082
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "esb",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "plataforma"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 8083,
+    "targetPort": 8083
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "bpm",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "plataforma"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 8084,
+    "targetPort": 8084
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "bam",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "plataforma"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 8085,
+    "targetPort": 8085
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "apps/v1",
+ "kind": "Deployment",
+ "metadata": {
+  "name": "servicios-entidad",
+  "namespace": "estarbien",
+  "labels": {
+   "app": "servicios-entidad"
+  }
+ },
+ "spec": {
+  "replicas": 1,
+  "selector": {
+   "matchLabels": {
+    "app": "servicios-entidad"
+   }
+  },
+  "strategy": {
+   "type": "Recreate"
+  },
+  "template": {
+   "metadata": {
+    "labels": {
+     "app": "servicios-entidad",
+     "capa": "servicios-entidad"
+    }
+   },
+   "spec": {
+    "automountServiceAccountToken": false,
+    "securityContext": {
+     "runAsNonRoot": true,
+     "runAsUser": 1000,
+     "runAsGroup": 1000,
+     "fsGroup": 1000,
+     "seccompProfile": {
+      "type": "RuntimeDefault"
+     }
+    },
+    "containers": [
+     {
+      "name": "servicios-entidad",
+      "image": "estarbien/soa-prototipo:local",
+      "imagePullPolicy": "IfNotPresent",
+      "args": [
+       "paciente-identidad",
+       "agenda",
+       "cobertura",
+       "orden-clinica",
+       "resultado",
+       "estudio-imagen",
+       "historia-clinica",
+       "receta",
+       "inventario",
+       "facturacion"
+      ],
+      "ports": [
+       {
+        "name": "paciente-identi",
+        "containerPort": 9101
+       },
+       {
+        "name": "agenda",
+        "containerPort": 9102
+       },
+       {
+        "name": "cobertura",
+        "containerPort": 9103
+       },
+       {
+        "name": "orden-clinica",
+        "containerPort": 9104
+       },
+       {
+        "name": "resultado",
+        "containerPort": 9105
+       },
+       {
+        "name": "estudio-imagen",
+        "containerPort": 9106
+       },
+       {
+        "name": "historia-clinic",
+        "containerPort": 9107
+       },
+       {
+        "name": "receta",
+        "containerPort": 9108
+       },
+       {
+        "name": "inventario",
+        "containerPort": 9109
+       },
+       {
+        "name": "facturacion",
+        "containerPort": 9110
+       }
+      ],
+      "env": [
+       {
+        "name": "SOA_DNS",
+        "value": "si"
+       },
+       {
+        "name": "SOA_ESCUCHAR",
+        "value": "0.0.0.0"
+       },
+       {
+        "name": "SOA_DEMO",
+        "value": "no"
+       }
+      ],
+      "securityContext": {
+       "allowPrivilegeEscalation": false,
+       "readOnlyRootFilesystem": true,
+       "capabilities": {
+        "drop": [
+         "ALL"
+        ]
+       }
+      },
+      "resources": {
+       "requests": {
+        "cpu": "100m",
+        "memory": "128Mi"
+       },
+       "limits": {
+        "cpu": "1",
+        "memory": "512Mi"
+       }
+      },
+      "readinessProbe": {
+       "tcpSocket": {
+        "port": 9110
+       },
+       "periodSeconds": 5
+      },
+      "livenessProbe": {
+       "tcpSocket": {
+        "port": 9110
+       },
+       "periodSeconds": 10,
+       "initialDelaySeconds": 15
+      },
+      "volumeMounts": [
+       {
+        "name": "secretos",
+        "mountPath": "/app/.secretos",
+        "readOnly": true
+       },
+       {
+        "name": "datos",
+        "mountPath": "/app/datos"
+       }
+      ]
+     }
+    ],
+    "volumes": [
+     {
+      "name": "secretos",
+      "projected": {
+       "sources": [
+        {
+         "secret": {
+          "name": "soa-secretos",
+          "items": [
+           {
+            "key": "boveda.json",
+            "path": "boveda.json"
+           },
+           {
+            "key": "usuarios.json",
+            "path": "usuarios.json"
+           }
+          ]
+         }
+        },
+        {
+         "secret": {
+          "name": "soa-pki",
+          "items": [
+           {
+            "key": "ca.crt",
+            "path": "pki/ca.crt"
+           },
+           {
+            "key": "paciente-identidad.crt",
+            "path": "pki/paciente-identidad.crt"
+           },
+           {
+            "key": "paciente-identidad.key",
+            "path": "pki/paciente-identidad.key"
+           },
+           {
+            "key": "agenda.crt",
+            "path": "pki/agenda.crt"
+           },
+           {
+            "key": "agenda.key",
+            "path": "pki/agenda.key"
+           },
+           {
+            "key": "cobertura.crt",
+            "path": "pki/cobertura.crt"
+           },
+           {
+            "key": "cobertura.key",
+            "path": "pki/cobertura.key"
+           },
+           {
+            "key": "orden-clinica.crt",
+            "path": "pki/orden-clinica.crt"
+           },
+           {
+            "key": "orden-clinica.key",
+            "path": "pki/orden-clinica.key"
+           },
+           {
+            "key": "resultado.crt",
+            "path": "pki/resultado.crt"
+           },
+           {
+            "key": "resultado.key",
+            "path": "pki/resultado.key"
+           },
+           {
+            "key": "estudio-imagen.crt",
+            "path": "pki/estudio-imagen.crt"
+           },
+           {
+            "key": "estudio-imagen.key",
+            "path": "pki/estudio-imagen.key"
+           },
+           {
+            "key": "historia-clinica.crt",
+            "path": "pki/historia-clinica.crt"
+           },
+           {
+            "key": "historia-clinica.key",
+            "path": "pki/historia-clinica.key"
+           },
+           {
+            "key": "receta.crt",
+            "path": "pki/receta.crt"
+           },
+           {
+            "key": "receta.key",
+            "path": "pki/receta.key"
+           },
+           {
+            "key": "inventario.crt",
+            "path": "pki/inventario.crt"
+           },
+           {
+            "key": "inventario.key",
+            "path": "pki/inventario.key"
+           },
+           {
+            "key": "facturacion.crt",
+            "path": "pki/facturacion.crt"
+           },
+           {
+            "key": "facturacion.key",
+            "path": "pki/facturacion.key"
+           }
+          ]
+         }
+        }
+       ]
+      }
+     },
+     {
+      "name": "datos",
+      "emptyDir": {}
+     }
+    ]
+   }
+  }
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "paciente-identidad",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-entidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9101,
+    "targetPort": 9101
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "agenda",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-entidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9102,
+    "targetPort": 9102
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "cobertura",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-entidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9103,
+    "targetPort": 9103
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "orden-clinica",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-entidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9104,
+    "targetPort": 9104
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "resultado",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-entidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9105,
+    "targetPort": 9105
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "estudio-imagen",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-entidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9106,
+    "targetPort": 9106
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "historia-clinica",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-entidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9107,
+    "targetPort": 9107
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "receta",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-entidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9108,
+    "targetPort": 9108
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "inventario",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-entidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9109,
+    "targetPort": 9109
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "facturacion",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-entidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9110,
+    "targetPort": 9110
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "apps/v1",
+ "kind": "Deployment",
+ "metadata": {
+  "name": "servicios-tarea-utilidad",
+  "namespace": "estarbien",
+  "labels": {
+   "app": "servicios-tarea-utilidad"
+  }
+ },
+ "spec": {
+  "replicas": 1,
+  "selector": {
+   "matchLabels": {
+    "app": "servicios-tarea-utilidad"
+   }
+  },
+  "strategy": {
+   "type": "Recreate"
+  },
+  "template": {
+   "metadata": {
+    "labels": {
+     "app": "servicios-tarea-utilidad",
+     "capa": "servicios-tarea-utilidad"
+    }
+   },
+   "spec": {
+    "automountServiceAccountToken": false,
+    "securityContext": {
+     "runAsNonRoot": true,
+     "runAsUser": 1000,
+     "runAsGroup": 1000,
+     "fsGroup": 1000,
+     "seccompProfile": {
+      "type": "RuntimeDefault"
+     }
+    },
+    "containers": [
+     {
+      "name": "servicios-tarea-utilidad",
+      "image": "estarbien/soa-prototipo:local",
+      "imagePullPolicy": "IfNotPresent",
+      "args": [
+       "reserva-cita",
+       "admision-paciente",
+       "ciclo-orden-resultado",
+       "dispensacion-receta",
+       "liquidacion-convenio",
+       "notificacion",
+       "auditoria",
+       "terminologia",
+       "documento"
+      ],
+      "ports": [
+       {
+        "name": "reserva-cita",
+        "containerPort": 9001
+       },
+       {
+        "name": "admision-pacien",
+        "containerPort": 9002
+       },
+       {
+        "name": "ciclo-orden-res",
+        "containerPort": 9003
+       },
+       {
+        "name": "dispensacion-re",
+        "containerPort": 9004
+       },
+       {
+        "name": "liquidacion-con",
+        "containerPort": 9005
+       },
+       {
+        "name": "notificacion",
+        "containerPort": 9201
+       },
+       {
+        "name": "auditoria",
+        "containerPort": 9202
+       },
+       {
+        "name": "terminologia",
+        "containerPort": 9203
+       },
+       {
+        "name": "documento",
+        "containerPort": 9204
+       }
+      ],
+      "env": [
+       {
+        "name": "SOA_DNS",
+        "value": "si"
+       },
+       {
+        "name": "SOA_ESCUCHAR",
+        "value": "0.0.0.0"
+       },
+       {
+        "name": "SOA_DEMO",
+        "value": "no"
+       }
+      ],
+      "securityContext": {
+       "allowPrivilegeEscalation": false,
+       "readOnlyRootFilesystem": true,
+       "capabilities": {
+        "drop": [
+         "ALL"
+        ]
+       }
+      },
+      "resources": {
+       "requests": {
+        "cpu": "100m",
+        "memory": "128Mi"
+       },
+       "limits": {
+        "cpu": "1",
+        "memory": "512Mi"
+       }
+      },
+      "readinessProbe": {
+       "tcpSocket": {
+        "port": 9204
+       },
+       "periodSeconds": 5
+      },
+      "livenessProbe": {
+       "tcpSocket": {
+        "port": 9204
+       },
+       "periodSeconds": 10,
+       "initialDelaySeconds": 15
+      },
+      "volumeMounts": [
+       {
+        "name": "secretos",
+        "mountPath": "/app/.secretos",
+        "readOnly": true
+       },
+       {
+        "name": "datos",
+        "mountPath": "/app/datos"
+       }
+      ]
+     }
+    ],
+    "volumes": [
+     {
+      "name": "secretos",
+      "projected": {
+       "sources": [
+        {
+         "secret": {
+          "name": "soa-secretos",
+          "items": [
+           {
+            "key": "boveda.json",
+            "path": "boveda.json"
+           },
+           {
+            "key": "usuarios.json",
+            "path": "usuarios.json"
+           }
+          ]
+         }
+        },
+        {
+         "secret": {
+          "name": "soa-pki",
+          "items": [
+           {
+            "key": "ca.crt",
+            "path": "pki/ca.crt"
+           },
+           {
+            "key": "reserva-cita.crt",
+            "path": "pki/reserva-cita.crt"
+           },
+           {
+            "key": "reserva-cita.key",
+            "path": "pki/reserva-cita.key"
+           },
+           {
+            "key": "admision-paciente.crt",
+            "path": "pki/admision-paciente.crt"
+           },
+           {
+            "key": "admision-paciente.key",
+            "path": "pki/admision-paciente.key"
+           },
+           {
+            "key": "ciclo-orden-resultado.crt",
+            "path": "pki/ciclo-orden-resultado.crt"
+           },
+           {
+            "key": "ciclo-orden-resultado.key",
+            "path": "pki/ciclo-orden-resultado.key"
+           },
+           {
+            "key": "dispensacion-receta.crt",
+            "path": "pki/dispensacion-receta.crt"
+           },
+           {
+            "key": "dispensacion-receta.key",
+            "path": "pki/dispensacion-receta.key"
+           },
+           {
+            "key": "liquidacion-convenio.crt",
+            "path": "pki/liquidacion-convenio.crt"
+           },
+           {
+            "key": "liquidacion-convenio.key",
+            "path": "pki/liquidacion-convenio.key"
+           },
+           {
+            "key": "notificacion.crt",
+            "path": "pki/notificacion.crt"
+           },
+           {
+            "key": "notificacion.key",
+            "path": "pki/notificacion.key"
+           },
+           {
+            "key": "auditoria.crt",
+            "path": "pki/auditoria.crt"
+           },
+           {
+            "key": "auditoria.key",
+            "path": "pki/auditoria.key"
+           },
+           {
+            "key": "terminologia.crt",
+            "path": "pki/terminologia.crt"
+           },
+           {
+            "key": "terminologia.key",
+            "path": "pki/terminologia.key"
+           },
+           {
+            "key": "documento.crt",
+            "path": "pki/documento.crt"
+           },
+           {
+            "key": "documento.key",
+            "path": "pki/documento.key"
+           }
+          ]
+         }
+        }
+       ]
+      }
+     },
+     {
+      "name": "datos",
+      "emptyDir": {}
+     }
+    ]
+   }
+  }
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "reserva-cita",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-tarea-utilidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9001,
+    "targetPort": 9001
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "admision-paciente",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-tarea-utilidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9002,
+    "targetPort": 9002
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "ciclo-orden-resultado",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-tarea-utilidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9003,
+    "targetPort": 9003
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "dispensacion-receta",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-tarea-utilidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9004,
+    "targetPort": 9004
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "liquidacion-convenio",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-tarea-utilidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9005,
+    "targetPort": 9005
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "notificacion",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-tarea-utilidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9201,
+    "targetPort": 9201
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "auditoria",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-tarea-utilidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9202,
+    "targetPort": 9202
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "terminologia",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-tarea-utilidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9203,
+    "targetPort": 9203
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "documento",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "servicios-tarea-utilidad"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 9204,
+    "targetPort": 9204
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "apps/v1",
+ "kind": "Deployment",
+ "metadata": {
+  "name": "legados",
+  "namespace": "estarbien",
+  "labels": {
+   "app": "legados"
+  }
+ },
+ "spec": {
+  "replicas": 1,
+  "selector": {
+   "matchLabels": {
+    "app": "legados"
+   }
+  },
+  "strategy": {
+   "type": "Recreate"
+  },
+  "template": {
+   "metadata": {
+    "labels": {
+     "app": "legados",
+     "capa": "legados"
+    }
+   },
+   "spec": {
+    "automountServiceAccountToken": false,
+    "securityContext": {
+     "runAsNonRoot": true,
+     "runAsUser": 1000,
+     "runAsGroup": 1000,
+     "fsGroup": 1000,
+     "seccompProfile": {
+      "type": "RuntimeDefault"
+     }
+    },
+    "containers": [
+     {
+      "name": "legados",
+      "image": "estarbien/soa-prototipo:local",
+      "imagePullPolicy": "IfNotPresent",
+      "args": [
+       "his",
+       "lis",
+       "farmacia",
+       "pacs",
+       "contable",
+       "aseguradoras"
+      ],
+      "ports": [
+       {
+        "name": "his",
+        "containerPort": 7001
+       },
+       {
+        "name": "lis",
+        "containerPort": 7002
+       },
+       {
+        "name": "farmacia",
+        "containerPort": 7003
+       },
+       {
+        "name": "pacs",
+        "containerPort": 7004
+       },
+       {
+        "name": "contable",
+        "containerPort": 7005
+       },
+       {
+        "name": "aseguradoras",
+        "containerPort": 7006
+       }
+      ],
+      "env": [
+       {
+        "name": "SOA_DNS",
+        "value": "si"
+       },
+       {
+        "name": "SOA_ESCUCHAR",
+        "value": "0.0.0.0"
+       },
+       {
+        "name": "SOA_DEMO",
+        "value": "no"
+       }
+      ],
+      "securityContext": {
+       "allowPrivilegeEscalation": false,
+       "readOnlyRootFilesystem": true,
+       "capabilities": {
+        "drop": [
+         "ALL"
+        ]
+       }
+      },
+      "resources": {
+       "requests": {
+        "cpu": "100m",
+        "memory": "128Mi"
+       },
+       "limits": {
+        "cpu": "1",
+        "memory": "512Mi"
+       }
+      },
+      "readinessProbe": {
+       "tcpSocket": {
+        "port": 7006
+       },
+       "periodSeconds": 5
+      },
+      "livenessProbe": {
+       "tcpSocket": {
+        "port": 7006
+       },
+       "periodSeconds": 10,
+       "initialDelaySeconds": 15
+      },
+      "volumeMounts": [
+       {
+        "name": "secretos",
+        "mountPath": "/app/.secretos",
+        "readOnly": true
+       },
+       {
+        "name": "datos",
+        "mountPath": "/app/datos"
+       },
+       {
+        "name": "legados",
+        "mountPath": "/app/datos/legados"
+       }
+      ]
+     }
+    ],
+    "volumes": [
+     {
+      "name": "secretos",
+      "projected": {
+       "sources": [
+        {
+         "secret": {
+          "name": "soa-secretos",
+          "items": [
+           {
+            "key": "boveda.json",
+            "path": "boveda.json"
+           },
+           {
+            "key": "usuarios.json",
+            "path": "usuarios.json"
+           }
+          ]
+         }
+        },
+        {
+         "secret": {
+          "name": "soa-pki",
+          "items": [
+           {
+            "key": "ca.crt",
+            "path": "pki/ca.crt"
+           },
+           {
+            "key": "his.crt",
+            "path": "pki/his.crt"
+           },
+           {
+            "key": "his.key",
+            "path": "pki/his.key"
+           },
+           {
+            "key": "lis.crt",
+            "path": "pki/lis.crt"
+           },
+           {
+            "key": "lis.key",
+            "path": "pki/lis.key"
+           },
+           {
+            "key": "farmacia.crt",
+            "path": "pki/farmacia.crt"
+           },
+           {
+            "key": "farmacia.key",
+            "path": "pki/farmacia.key"
+           },
+           {
+            "key": "pacs.crt",
+            "path": "pki/pacs.crt"
+           },
+           {
+            "key": "pacs.key",
+            "path": "pki/pacs.key"
+           },
+           {
+            "key": "contable.crt",
+            "path": "pki/contable.crt"
+           },
+           {
+            "key": "contable.key",
+            "path": "pki/contable.key"
+           },
+           {
+            "key": "aseguradoras.crt",
+            "path": "pki/aseguradoras.crt"
+           },
+           {
+            "key": "aseguradoras.key",
+            "path": "pki/aseguradoras.key"
+           }
+          ]
+         }
+        }
+       ]
+      }
+     },
+     {
+      "name": "datos",
+      "emptyDir": {}
+     },
+     {
+      "name": "legados",
+      "persistentVolumeClaim": {
+       "claimName": "datos-legados"
+      }
+     }
+    ]
+   }
+  }
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "his",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "legados"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 7001,
+    "targetPort": 7001
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "lis",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "legados"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 7002,
+    "targetPort": 7002
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "farmacia",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "legados"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 7003,
+    "targetPort": 7003
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "pacs",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "legados"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 7004,
+    "targetPort": 7004
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "contable",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "legados"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 7005,
+    "targetPort": 7005
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "v1",
+ "kind": "Service",
+ "metadata": {
+  "name": "aseguradoras",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "selector": {
+   "app": "legados"
+  },
+  "ports": [
+   {
+    "name": "p",
+    "port": 7006,
+    "targetPort": 7006
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "autoscaling/v2",
+ "kind": "HorizontalPodAutoscaler",
+ "metadata": {
+  "name": "gateway",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "scaleTargetRef": {
+   "apiVersion": "apps/v1",
+   "kind": "Deployment",
+   "name": "gateway"
+  },
+  "minReplicas": 1,
+  "maxReplicas": 4,
+  "metrics": [
+   {
+    "type": "Resource",
+    "resource": {
+     "name": "cpu",
+     "target": {
+      "type": "Utilization",
+      "averageUtilization": 60
+     }
+    }
+   }
+  ],
+  "behavior": {
+   "scaleDown": {
+    "stabilizationWindowSeconds": 60
+   }
+  }
+ }
+}
+---
+{
+ "apiVersion": "networking.k8s.io/v1",
+ "kind": "NetworkPolicy",
+ "metadata": {
+  "name": "cerrado-por-defecto",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "podSelector": {},
+  "policyTypes": [
+   "Ingress"
+  ]
+ }
+}
+---
+{
+ "apiVersion": "networking.k8s.io/v1",
+ "kind": "NetworkPolicy",
+ "metadata": {
+  "name": "gateway-publico",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "podSelector": {
+   "matchLabels": {
+    "app": "gateway"
+   }
+  },
+  "policyTypes": [
+   "Ingress"
+  ],
+  "ingress": [
+   {
+    "ports": [
+     {
+      "port": 8080
+     },
+     {
+      "port": 8443
+     }
+    ]
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "networking.k8s.io/v1",
+ "kind": "NetworkPolicy",
+ "metadata": {
+  "name": "plataforma-y-servicios",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "podSelector": {
+   "matchExpressions": [
+    {
+     "key": "app",
+     "operator": "In",
+     "values": [
+      "plataforma",
+      "servicios-entidad",
+      "servicios-tarea-utilidad"
+     ]
+    }
+   ]
+  },
+  "policyTypes": [
+   "Ingress"
+  ],
+  "ingress": [
+   {
+    "from": [
+     {
+      "podSelector": {
+       "matchLabels": {
+        "app": "gateway"
+       }
+      }
+     },
+     {
+      "podSelector": {
+       "matchLabels": {
+        "app": "plataforma"
+       }
+      }
+     },
+     {
+      "podSelector": {
+       "matchLabels": {
+        "app": "servicios-entidad"
+       }
+      }
+     },
+     {
+      "podSelector": {
+       "matchLabels": {
+        "app": "servicios-tarea-utilidad"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ }
+}
+---
+{
+ "apiVersion": "networking.k8s.io/v1",
+ "kind": "NetworkPolicy",
+ "metadata": {
+  "name": "legados-solo-desde-el-esb",
+  "namespace": "estarbien"
+ },
+ "spec": {
+  "podSelector": {
+   "matchLabels": {
+    "app": "legados"
+   }
+  },
+  "policyTypes": [
+   "Ingress"
+  ],
+  "ingress": [
+   {
+    "from": [
+     {
+      "podSelector": {
+       "matchLabels": {
+        "app": "plataforma"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

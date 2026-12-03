@@ -1,0 +1,15 @@
+{
+  "fecha": "2026-12-03T06:20:22.796Z",
+  "rtoSeg": 3.6,
+  "rpoRealSeg": 3.4,
+  "frecuenciaRespaldoMin": 15,
+  "archivosRestaurados": 52,
+  "restauracionIdentica": true,
+  "citasAntesDelRespaldo": 8,
+  "recuperadas": 8,
+  "citasPosterioresAlRespaldo": 4,
+  "perdidas": 4,
+  "bitacora": "íntegra (847 registros)",
+  "transaccionTrasRestaurar": true,
+  "nuevaReserva": true
+}

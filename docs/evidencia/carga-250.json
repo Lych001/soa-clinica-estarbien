@@ -1,0 +1,41 @@
+{
+  "fecha": "2026-12-03T06:19:09.390Z",
+  "equipo": "Intel(R) Xeon(R) Processor @ 2.30GHz · 2 núcleos · Node v22.23.5",
+  "rnf01": {
+    "objetivo": "p95 < 400 ms a 120 peticiones/s",
+    "ritmoObjetivo": 250,
+    "segundos": 15,
+    "enviadas": 3750,
+    "ritmoReal": 249.9,
+    "exitosas": 3750,
+    "errores": 0,
+    "porEstado": {
+      "200": 3750
+    },
+    "p50": 2.4,
+    "p95": 15.9,
+    "p99": 67.6,
+    "max": 145.7,
+    "conCorrelationId": 3750,
+    "protocolos": [
+      "TLSv1.3"
+    ],
+    "cumple": true
+  },
+  "reserva": {
+    "reservas": 5,
+    "exitosas": 5,
+    "errores": 0,
+    "p50": 7.5,
+    "p95": 25.4,
+    "max": 25.4,
+    "rechazos": [],
+    "pasos": [
+      "SVC-PacienteIdentidad: identificar",
+      "SVC-Cobertura: verificar con IAFAS-01",
+      "SVC-Agenda: reservar con bloqueo optimista",
+      "Evento CitaReservada → SVC-Notificacion (asíncrono)"
+    ],
+    "anuladasAlTerminar": 5
+  }
+}

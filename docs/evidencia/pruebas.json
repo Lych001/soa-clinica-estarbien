@@ -1,0 +1,199 @@
+{
+  "fecha": "2026-12-03T06:18:22.488Z",
+  "superadas": 32,
+  "fallas": 0,
+  "pruebas": [
+    {
+      "grupo": "Seguridad (sección 9)",
+      "nombre": "Sin token → 401",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "Seguridad (sección 9)",
+      "nombre": "MFA obligatorio para roles clínicos",
+      "ok": true,
+      "detalle": "Este rol requiere segundo factor (código TOTP)"
+    },
+    {
+      "grupo": "Seguridad (sección 9)",
+      "nombre": "Bloqueo tras 5 intentos fallidos → 429",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "Seguridad (sección 9)",
+      "nombre": "Alcance insuficiente (médico → bitácora de auditoría) → 403",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "Seguridad (sección 9)",
+      "nombre": "Rol no autorizado (farmacia inicia una atención) → 403",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "Seguridad (sección 9)",
+      "nombre": "Mensaje fuera de contrato → 400 (validación de esquema)",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "Seguridad (sección 9)",
+      "nombre": "Versión inexistente → 404 en el gateway",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "Seguridad (sección 9)",
+      "nombre": "La entrega de eventos no se expone afuera → 403",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "Seguridad (sección 9)",
+      "nombre": "Un paciente no puede reservar para otra persona → 403",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "Seguridad (sección 9)",
+      "nombre": "TLS: el gateway rechaza TLS 1.2 y acepta solo TLS 1.3 (RNF04)",
+      "ok": true,
+      "detalle": "TLS 1.2 rechazado · TLS 1.3 aceptado"
+    },
+    {
+      "grupo": "Seguridad (sección 9)",
+      "nombre": "HTTPS: el gateway envía HSTS y cabeceras de seguridad",
+      "ok": true,
+      "detalle": "max-age=31536000"
+    },
+    {
+      "grupo": "Seguridad (sección 9)",
+      "nombre": "Sin credenciales compartidas: cada usuario tiene contraseña propia y aleatoria",
+      "ok": true,
+      "detalle": "8 usuarios, la clave de uno no abre la cuenta de otro"
+    },
+    {
+      "grupo": "Seguridad (sección 9)",
+      "nombre": "Cada cliente OAuth tiene su secreto: el del portal no sirve para suplantar al ESB",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "Seguridad (sección 9)",
+      "nombre": "mTLS: un servicio interno rechaza la conexión sin certificado de cliente",
+      "ok": true,
+      "detalle": "rechazado (ERR_SSL_TLSV13_ALERT_CERTIFICATE_REQUIRED)"
+    },
+    {
+      "grupo": "Seguridad (sección 9)",
+      "nombre": "mTLS: solo el ESB llega a los sistemas existentes (otro certificado → 403)",
+      "ok": true,
+      "detalle": "pruebas no es el ESB"
+    },
+    {
+      "grupo": "Seguridad (sección 9)",
+      "nombre": "Token ligado al certificado: el token de un servicio no sirve desde otro componente",
+      "ok": true,
+      "detalle": "token de svc:reserva-cita, certificado de pruebas"
+    },
+    {
+      "grupo": "Seguridad (sección 9)",
+      "nombre": "WS-Security: la aseguradora rechaza un UsernameToken inválido",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "Reserva, agenda y cobertura (RF01–RF03)",
+      "nombre": "Idempotency-Key: reintentar no duplica la cita",
+      "ok": true,
+      "detalle": "misma cita fd2a10e7"
+    },
+    {
+      "grupo": "Reserva, agenda y cobertura (RF01–RF03)",
+      "nombre": "Bloqueo optimista: dos reservas simultáneas del mismo horario → una 201 y una 409",
+      "ok": true,
+      "detalle": "HORARIO_OCUPADO"
+    },
+    {
+      "grupo": "Reserva, agenda y cobertura (RF01–RF03)",
+      "nombre": "Cita duplicada del mismo paciente el mismo día → 409",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "Reserva, agenda y cobertura (RF01–RF03)",
+      "nombre": "Cobertura NO vigente (IAFAS-04) → 422 antes de reservar",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "Reserva, agenda y cobertura (RF01–RF03)",
+      "nombre": "Caché de cobertura de 15 minutos",
+      "ok": true,
+      "detalle": "origen CACHE"
+    },
+    {
+      "grupo": "Reserva, agenda y cobertura (RF01–RF03)",
+      "nombre": "Paciente que no está en el EMPI se importa del HIS (estrangulador)",
+      "ok": true,
+      "detalle": "EMPI"
+    },
+    {
+      "grupo": "ESB, resiliencia y eventos (sección 7)",
+      "nombre": "Circuit breaker: con IAFAS-03 caída, tras 3 fallos responde PENDIENTE sin esperar",
+      "ok": true,
+      "detalle": "PENDIENTE en 8 ms, circuito ABIERTO"
+    },
+    {
+      "grupo": "ESB, resiliencia y eventos (sección 7)",
+      "nombre": "Archivo del LIS con formato cambiado → cola de errores y alerta (no falla en silencio)",
+      "ok": true,
+      "detalle": "Alerta de integración en ADP-LIS: versión de formato no soportada: V2 (se esperaba V1)"
+    },
+    {
+      "grupo": "ESB, resiliencia y eventos (sección 7)",
+      "nombre": "Orden de laboratorio: 202 y resultado por evento ResultadoValidado",
+      "ok": true,
+      "detalle": "Hemoglobina=15.3, Colesterol total=194.2"
+    },
+    {
+      "grupo": "ESB, resiliencia y eventos (sección 7)",
+      "nombre": "Sin stock suficiente → 409 al dispensar",
+      "ok": true,
+      "detalle": "MED-0008 (pide 99, hay 6)"
+    },
+    {
+      "grupo": "ESB, resiliencia y eventos (sección 7)",
+      "nombre": "Liquidación sin autorización previa → glosa de la aseguradora",
+      "ok": true,
+      "detalle": "S/ 72 glosado"
+    },
+    {
+      "grupo": "Historia clínica y auditoría (RF06, RF10)",
+      "nombre": "ABAC: médico sin relación asistencial → 403",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "Historia clínica y auditoría (RF06, RF10)",
+      "nombre": "Acceso de emergencia con justificación → 200, auditado como EMERGENCIA",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "grupo": "Historia clínica y auditoría (RF06, RF10)",
+      "nombre": "Bitácora encadenada por hash: íntegra",
+      "ok": true,
+      "detalle": "38 registros"
+    },
+    {
+      "grupo": "Historia clínica y auditoría (RF06, RF10)",
+      "nombre": "Contrato OpenAPI 3.1 publicado en el registro",
+      "ok": true,
+      "detalle": "8 rutas"
+    }
+  ]
+}

@@ -13,7 +13,9 @@
     "start:produccion": "node scripts/iniciar.js --produccion",
     "disponibilidad": "node scripts/disponibilidad.js",
     "simulacro": "node scripts/simulacro.js",
-    "respaldo": "node -e \"console.log(require('./lib/respaldo').crearRespaldo('manual'))\""
+    "respaldo": "node -e \"console.log(require('./lib/respaldo').crearRespaldo('manual'))\"",
+    "certificar": "node scripts/certificar-proveedor.js",
+    "evidencia": "node scripts/evidencia.js"
   },
   "engines": {
     "node": ">=20"

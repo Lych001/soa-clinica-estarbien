@@ -1,0 +1,149 @@
+{
+  "fecha": "2026-12-03T06:19:09.646Z",
+  "resultados": [
+    {
+      "proveedor": "IAFAS-01",
+      "caso": "Afiliado de prueba: respuesta con todos los campos del contrato",
+      "ok": true,
+      "detalle": "Estado=VIGENTE Plan=PLAN SALUD TOTAL Cobertura=0.8"
+    },
+    {
+      "proveedor": "IAFAS-01",
+      "caso": "Tipos: porcentaje entre 0 y 1 y copago numérico",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "proveedor": "IAFAS-01",
+      "caso": "Documento no afiliado → Estado NO_AFILIADO (no un error)",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "proveedor": "IAFAS-01",
+      "caso": "WS-Security con clave equivocada → SOAP Fault FailedAuthentication",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "proveedor": "IAFAS-01",
+      "caso": "Mensaje con marca de tiempo vencida (repetición) → rechazado",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "proveedor": "IAFAS-01",
+      "caso": "Liquidación: con autorización se acepta y sin autorización se glosa",
+      "ok": true,
+      "detalle": "aceptados=1"
+    },
+    {
+      "proveedor": "IAFAS-01",
+      "caso": "Tiempo de respuesta dentro del timeout del ESB (4 s)",
+      "ok": true,
+      "detalle": "máximo 43 ms"
+    },
+    {
+      "proveedor": "IAFAS-02",
+      "caso": "Afiliado de prueba: respuesta con todos los campos del contrato",
+      "ok": true,
+      "detalle": "VIGENTE GOLD"
+    },
+    {
+      "proveedor": "IAFAS-02",
+      "caso": "Documento no afiliado → NO_AFILIADO (no un error)",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "proveedor": "IAFAS-02",
+      "caso": "API key equivocada → 401",
+      "ok": true,
+      "detalle": "HTTP 401"
+    },
+    {
+      "proveedor": "IAFAS-02",
+      "caso": "Tiempo de respuesta dentro del timeout del ESB (4 s)",
+      "ok": true,
+      "detalle": "máximo 7 ms"
+    },
+    {
+      "proveedor": "IAFAS-03",
+      "caso": "Afiliado de prueba: respuesta con todos los campos del contrato",
+      "ok": true,
+      "detalle": "Estado=VIGENTE Plan=PLAN EMPRESARIAL Cobertura=0.85"
+    },
+    {
+      "proveedor": "IAFAS-03",
+      "caso": "Tipos: porcentaje entre 0 y 1 y copago numérico",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "proveedor": "IAFAS-03",
+      "caso": "Documento no afiliado → Estado NO_AFILIADO (no un error)",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "proveedor": "IAFAS-03",
+      "caso": "WS-Security con clave equivocada → SOAP Fault FailedAuthentication",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "proveedor": "IAFAS-03",
+      "caso": "Mensaje con marca de tiempo vencida (repetición) → rechazado",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "proveedor": "IAFAS-03",
+      "caso": "Liquidación: con autorización se acepta y sin autorización se glosa",
+      "ok": true,
+      "detalle": "aceptados=1"
+    },
+    {
+      "proveedor": "IAFAS-03",
+      "caso": "Tiempo de respuesta dentro del timeout del ESB (4 s)",
+      "ok": true,
+      "detalle": "máximo 3 ms"
+    },
+    {
+      "proveedor": "IAFAS-04",
+      "caso": "Afiliado de prueba: respuesta con todos los campos del contrato",
+      "ok": true,
+      "detalle": "NO_VIGENTE PLAN ESENCIAL"
+    },
+    {
+      "proveedor": "IAFAS-04",
+      "caso": "Documento no afiliado → NO_AFILIADO (no un error)",
+      "ok": true,
+      "detalle": ""
+    },
+    {
+      "proveedor": "IAFAS-04",
+      "caso": "Sin credencial → debe rechazar",
+      "ok": false,
+      "detalle": "HALLAZGO: la API responde sin ninguna credencial; exigir API key o mTLS antes de producción"
+    },
+    {
+      "proveedor": "IAFAS-04",
+      "caso": "Tiempo de respuesta dentro del timeout del ESB (4 s)",
+      "ok": true,
+      "detalle": "máximo 1 ms"
+    },
+    {
+      "proveedor": "LIS",
+      "caso": "El archivo cumple el formato V1 y se convierte a Observation FHIR",
+      "ok": true,
+      "detalle": "2 observaciones de la orden ORD-PRUEBA"
+    },
+    {
+      "proveedor": "LIS",
+      "caso": "Un archivo con el formato cambiado se rechaza con un motivo claro (no en silencio)",
+      "ok": true,
+      "detalle": "versión de formato no soportada: V2 (se esperaba V1)"
+    }
+  ]
+}

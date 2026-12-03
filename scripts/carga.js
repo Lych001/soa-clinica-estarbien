@@ -108,6 +108,7 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
   fs.mkdirSync(path.join(DATOS, 'carga'), { recursive: true });
   const arch = path.join(DATOS, 'carga', `resultado-${salida.fecha.replace(/[:.]/g, '-')}.json`);
   fs.writeFileSync(arch, JSON.stringify(salida, null, 2));
+  fs.mkdirSync(path.join(DATOS, 'evidencia'), { recursive: true }); fs.writeFileSync(path.join(DATOS, 'evidencia', `carga-${RPS}.json`), JSON.stringify(salida, null, 2));
   console.log(`  Resultado guardado en ${path.relative(RAIZ, arch)}\n`);
   agente.destroy();
   process.exit(rnf01.cumple ? 0 : 1);
